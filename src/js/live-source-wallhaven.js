@@ -25,10 +25,22 @@
             : WALLHAVEN + path;
     }
 
-    // Search all Wallhaven categories; user-selected topic queries provide the subject filter.
-    function wallhavenCategoryFlags() { return '111'; }
+    // Anime and People are excluded unless the topic explicitly asks for them (e.g. "anime", "people").
+    var WALLHAVEN_OPT_IN = { anime: /anime/i, people: /people|person/i };
 
-    function wallhavenCategoryAllowed() { return true; }
+    function wallhavenTopicQuery(topicKey) {
+        return wallhavenTopicMeta(topicKey == null ? wallhavenTopicKeys()[0] : topicKey).query || '';
+    }
+
+    function wallhavenCategoryFlags(topicKey) {
+        var q = wallhavenTopicQuery(topicKey);
+        return '1' + (WALLHAVEN_OPT_IN.anime.test(q) ? '1' : '0') + (WALLHAVEN_OPT_IN.people.test(q) ? '1' : '0');
+    }
+
+    function wallhavenCategoryAllowed(category, topicKey) {
+        var test = WALLHAVEN_OPT_IN[String(category || '').toLowerCase()];
+        return !test || test.test(wallhavenTopicQuery(topicKey));
+    }
 
     function wallhavenTopicKeys() {
         return LiveState.wallhavenTopics && LiveState.wallhavenTopics.length
@@ -45,8 +57,8 @@
     }
 
     function wallhavenSearchPath(page, seed, topicKey) {
-        var cat = wallhavenCategoryFlags();
         if (topicKey == null) topicKey = wallhavenTopicKeys()[0];
+        var cat = wallhavenCategoryFlags(topicKey);
         var topic = wallhavenTopicMeta(topicKey);
         // Exact 1080p only — Wallhaven has no resize CDN; `atleast` would still return 4K originals.
         // purity=100 SFW only (sketchy/nsfw need an API key per docs).
@@ -106,7 +118,7 @@
     function parseWallhavenImage(w, topicKey) {
         if (!w || !w.path || !w.id) return null;
         // Honour selected category even if the API ignores a bad flags string.
-        if (!wallhavenCategoryAllowed(w.category)) return null;
+        if (!wallhavenCategoryAllowed(w.category, topicKey)) return null;
         // Landscape preferred (API ratios=16x9); still drop portraits unless Portrait photos is On.
         if (!PhotoUtil.allowPortrait() && w.dimension_x > 0 && w.dimension_y > 0 &&
                 w.dimension_x < w.dimension_y) {
@@ -178,11 +190,15 @@
     // Several fills can ask for the same page at once; they share one request.
     function fetchWallhavenPage() {
         if (LiveState.wallhavenInflight) return LiveState.wallhavenInflight;
-        var p = fetchWallhavenPageNow().then(function (r) {
-            LiveState.wallhavenInflight = null;
+        var generation = LiveState.wallhavenGeneration || 0;
+        var p;
+        p = fetchWallhavenPageNow().then(function (r) {
+            if (LiveState.wallhavenInflight === p) LiveState.wallhavenInflight = null;
+            if (generation !== (LiveState.wallhavenGeneration || 0)) return { entries: [], stale: true };
             return r;
         }, function (e) {
-            LiveState.wallhavenInflight = null;
+            if (LiveState.wallhavenInflight === p) LiveState.wallhavenInflight = null;
+            if (generation !== (LiveState.wallhavenGeneration || 0)) return { entries: [], stale: true };
             throw e;
         });
         LiveState.wallhavenInflight = p;
