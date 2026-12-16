@@ -33,13 +33,25 @@ test('store and numeric ids are still listed', () => {
     assert.equal(apps.isConsumer(app('3201907018807', 'YouTube')), true);
 });
 
-test('installed apps are listed even when the TV reports show=false', () => {
+test('hidden apps stay out, but a product id ending in Test is not a test app', () => {
     const apps = appsApi();
-    assert.equal(apps.isConsumer(app('MoonLightS.MoonlightWasm', 'Moonlight', false)), true);
-    assert.equal(apps.isConsumer(app('org.omegatube.app', 'OmegaTube', false)), true);
-    const items = apps.allSorted([app('MoonLightS.MoonlightWasm', 'Moonlight', false)], false);
-    assert.deepEqual(items.map((i) => i.id), ['MoonLightS.MoonlightWasm']);
-    assert.equal(apps.allSorted([app('x', 'x', false)], false).length, 0);
+    const moonlight = app('MlWrtcTst1.MoonlightWebRTCTest', 'Moonlight WebRTC Client');
+    assert.equal(apps.isConsumer(moonlight), true);
+    assert.equal(apps.allSorted([moonlight], false)[0].id, moonlight.id);
+    assert.equal(apps.isConsumer(app('rJeHak5zRg.Spotify', 'Spotify', false)), false);
+    assert.equal(apps.allSorted([app('rJeHak5zRg.Spotify', 'Spotify', false)], true).length, 0);
+    assert.equal(apps.isConsumer(app('org.example.Test', 'Test App')), false);
+});
+
+test('explicit inclusion exposes only chosen hidden apps in the normal list', () => {
+    const apps = appsApi();
+    const visible = app('rJeHak5zRg.Spotify', 'Spotify');
+    const hidden = app('system.HiddenApp', 'Hidden App', false);
+    const other = app('org.tizen.volume-setting', 'Volume');
+    assert.deepEqual(apps.visibleWithInclusions([visible, hidden, other], [hidden.id]).map((x) => x.id),
+        [visible.id, hidden.id]);
+    assert.deepEqual(apps.hiddenWithInclusions([visible, hidden, other], [hidden.id]).map((x) => x.id),
+        [hidden.id, other.id]);
 });
 
 test('system reverse-domain ids, internal apps and noise stay out', () => {
@@ -67,37 +79,12 @@ test('Samsung Home is listed under its brand name, and TV Settings only when bui
 });
 
 
-test('a pinned app whose id changed is found by its saved label', () => {
+test('saved app entries use exact IDs and keep same-name versions separate', () => {
     const apps = appsApi();
-    const installed = [app('MoonLightS.MoonlightWasm', 'Moonlight'), app('rJeHak5zRg.Spotify', 'Spotify')];
-    const items = apps.curated(installed, { apps: [{ id: 'OldPkg.Moonlight', label: 'Moonlight' }] });
-    assert.equal(items.length, 1);
-    assert.equal(items[0].id, 'MoonLightS.MoonlightWasm');
-    assert.equal(items[0].label, 'Moonlight');
-});
-
-test('saved labels match app names with extra words, but prefer the exact id', () => {
-    const apps = appsApi();
-    const moved = apps.curated([app('NewPkg.Moonlight', 'Moonlight Game Streaming')], {
-        apps: [{ id: 'OldPkg.Moonlight', label: 'Moonlight' }]
-    });
-    assert.equal(moved[0].id, 'NewPkg.Moonlight');
-    const both = apps.curated([
-        app('OldPkg.Moonlight', 'Moonlight'),
-        app('NewPkg.Moonlight', 'Moonlight')
-    ], { apps: [{ id: 'OldPkg.Moonlight', label: 'Moonlight' }] });
-    assert.equal(both[0].id, 'OldPkg.Moonlight');
-    const unrelated = apps.curated([app('NewPkg.Other', 'Other')], {
-        apps: [{ id: 'OldPkg.Moonlight', label: 'Moonlight' }]
-    });
-    assert.equal(unrelated.length, 0);
-});
-
-test('a pinned app whose id changed can fall back to its saved brand', () => {
-    const apps = appsApi();
-    const items = apps.curated([app('com.samsung.tv.csfs', 'csfs')], {
-        apps: [{ id: 'OldPkg.Home', label: 'Samsung Home', brand: 'samsunghome' }]
-    });
-    assert.equal(items.length, 1);
-    assert.equal(items[0].label, 'Samsung Home');
+    const old = app('MlWrtcTst1.MoonlightWebRTCTest', 'Moonlight WebRTC Client');
+    const newer = app('MlWrtcNew01.MoonlightWebRTC', 'Moonlight WebRTC Client');
+    const stale = apps.curated([newer], { apps: [{ id: old.id, label: old.name }] });
+    assert.equal(stale.length, 0, 'a new id is not silently substituted for a stale selection');
+    const both = apps.allSorted([old, newer], true, false, true);
+    assert.deepEqual(both.map((item) => item.id), [old.id, newer.id]);
 });
