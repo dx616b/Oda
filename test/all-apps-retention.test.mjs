@@ -26,9 +26,10 @@ function setup(count = 20) {
         allAppsModeItem: hiddenMode => ({ kind: 'all-apps-mode', hiddenMode }),
         allAppsModeTile: item => ({ _item: item }),
         appTile(item, deferred) {
-            assert.equal(deferred, true);
+            assert.equal(deferred, false);
             builds++;
-            return { _item: item, _loadIcon: item.kind === 'all-apps-mode' ? null : () => loads++ };
+            if (item.kind !== 'all-apps-mode') loads++;
+            return { _item: item };
         },
         UI: { children: node => node.children, resetScroll: node => { resets++; node._pos = 0; } } });
     ctx.window = ctx;
@@ -52,15 +53,15 @@ test('reopening unchanged All apps retains its tiles, loaded images and scroll p
     assert.equal(f.grid._pos, -400);
     assert.equal(f.builds(), 20, 'app tiles are not rebuilt when the grid is unchanged');
     assert.equal(f.resets(), 1);
-    assert.equal(f.loads(), 15, 'cached nearby tiles are not loaded again');
+    assert.equal(f.loads(), 20, 'all icons are loaded once when the grid is first built');
 });
 
-test('retained All apps still lazy-loads previously unvisited rows', () => {
+test('retained All apps does not do extra icon work on focus', () => {
     const f = setup(60);
     f.ctx.renderAll();f.ctx.warmAllIcons(f.grid.children[0]);
-    assert.equal(f.loads(), 15);
+    assert.equal(f.loads(), 60);
     f.ctx.renderAll();f.ctx.warmAllIcons(f.grid.children[30]);
-    assert.equal(f.loads(), 35, 'only the newly reached row and its neighbours are loaded');
+    assert.equal(f.loads(), 60, 'focus movement does not load more icons');
 });
 
 test('catalogue and appearance changes invalidate the retained grid', () => {
@@ -85,15 +86,16 @@ test('app updates invalidate processed icons even when the icon path is unchange
     const old = { id: 'app1', name: 'App', show: true, iconPath: '/icons/app.png', version: '1.0' };
     let repaints = 0;
     const ctx = vm.createContext({ state: { apps: [old], appsSig: null },
-        iconCache: { '/icons/app.png': 'old-processed-image' },
+        iconCache: { 'app1|1.0|/icons/app.png': 'old-processed-image' },
+        iconCacheKey: (item, path) => `${item.id}|${item.version || ''}|${path || ''}`,
         renderHome: () => repaints++, UI: { isVisible: () => false }, listeners: [] });
     vm.runInContext(fn('setApps'), ctx);
     ctx.setApps([{ ...old, version: '2.0' }]);
-    assert.equal(ctx.iconCache['/icons/app.png'], undefined);
+    assert.equal(ctx.iconCache['app1|1.0|/icons/app.png'], undefined);
     assert.equal(repaints, 1);
-    ctx.iconCache['/icons/app.png'] = 'updated-processed-image';
+    ctx.iconCache['app1|2.0|/icons/app.png'] = 'updated-processed-image';
     ctx.setApps([{ ...old, version: '2.0' }]);
-    assert.equal(ctx.iconCache['/icons/app.png'], 'updated-processed-image');
+    assert.equal(ctx.iconCache['app1|2.0|/icons/app.png'], 'updated-processed-image');
     assert.equal(repaints, 1, 'unchanged refreshes do not invalidate anything');
 });
 

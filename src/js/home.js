@@ -72,10 +72,11 @@
         m.className = 'mark';
         m.src = 'img/tiles/' + brand.key + '.svg';
         if (brand.pad && opts && opts.pad) {
-            m.style.top = brand.pad[0] + '%';
-            m.style.height = (100 - 2 * brand.pad[0]) + '%';
-            m.style.left = brand.pad[1] + '%';
-            m.style.width = (100 - 2 * brand.pad[1]) + '%';
+            var pad = opts.home && brand.homePad ? brand.homePad : brand.pad;
+            m.style.top = pad[0] + '%';
+            m.style.height = (100 - 2 * pad[0]) + '%';
+            m.style.left = pad[1] + '%';
+            m.style.width = (100 - 2 * pad[1]) + '%';
         }
         return m;
     }
@@ -284,38 +285,98 @@
         }
     }
 
-    // Processed icons are kept for the session, so each one is only drawn to a canvas once.
+    // Native icons are processed once and kept across restarts. The key includes the installed
+    // app identity, version and native path, so an update or icon replacement gets fresh work.
     var iconCache = {};
+    var iconDbPromise = null;
+
+    function iconCacheKey(item, path) {
+        return String(item && item.id || '') + '|' + String(item && item.version || '') + '|' + String(path || '');
+    }
+
+    function iconDb() {
+        if (!window.indexedDB) return Promise.resolve(null);
+        if (iconDbPromise) return iconDbPromise;
+        iconDbPromise = new Promise(function (resolve) {
+            var request;
+            try { request = indexedDB.open('arn0-icons', 1); } catch (e) { resolve(null); return; }
+            request.onupgradeneeded = function () {
+                if (!request.result.objectStoreNames.contains('icons')) request.result.createObjectStore('icons');
+            };
+            request.onsuccess = function () { resolve(request.result); };
+            request.onerror = function () { resolve(null); };
+        });
+        return iconDbPromise;
+    }
+
+    function readIcon(key) {
+        return iconDb().then(function (db) {
+            if (!db) return null;
+            return new Promise(function (resolve) {
+                var tx;
+                try {
+                    tx = db.transaction('icons', 'readonly');
+                    var request = tx.objectStore('icons').get(key);
+                    request.onsuccess = function () { resolve(request.result || null); };
+                    request.onerror = function () { resolve(null); };
+                } catch (e) { resolve(null); }
+            });
+        });
+    }
+
+    function writeIcon(key, value) {
+        if (!value) return;
+        iconDb().then(function (db) {
+            if (!db) return;
+            try { db.transaction('icons', 'readwrite').objectStore('icons').put(value, key); } catch (e) { /* optional cache */ }
+        });
+    }
 
     // Installed apps report a native path; it may or may not be readable from a web app.
     // pad: optional [vertical, horizontal] inset % override after auto-trim.
-    function tryIcon(tile, mono, path, pad) {
+    function tryIcon(tile, mono, path, pad, key) {
         var img = new Image();
         img.className = 'icon';
-        if (iconCache[path]) img._ready = true;
+        var raw = path.charAt(0) === '/' ? 'file://' + path : path;
+        var cached = iconCache[key];
         if (pad) {
             img.style.top = pad[0] + '%';
             img.style.height = (100 - 2 * pad[0]) + '%';
             img.style.left = pad[1] + '%';
             img.style.width = (100 - 2 * pad[1]) + '%';
         }
+        function show(url) {
+            if (img._shown) return;
+            img._shown = true;
+            mono.style.display = 'none';
+            if (url && url !== img.src) img.src = url;
+            else if (!img.parentNode) tile.appendChild(img);
+        }
         img.onload = function () {
-            if (img._ready) {
-                mono.style.display = 'none';
-                if (!img.parentNode) tile.appendChild(img);
-                return;
-            }
+            if (img._stored) { show(); return; }
             trimIconPadding(img, function (url) {
-                img._ready = true;
-                iconCache[path] = url || img.src;
+                var value = url || img.src;
+                iconCache[key] = value;
+                writeIcon(key, value);
+                img._stored = true;
                 if (url) img.src = url;
-                else {
-                    mono.style.display = 'none';
-                    tile.appendChild(img);
-                }
+                else show();
             });
         };
-        img.src = iconCache[path] || (path.charAt(0) === '/' ? 'file://' + path : path);
+        if (cached) {
+            img._stored = true;
+            img.src = cached;
+            show();
+        } else {
+            img.src = raw;
+            readIcon(key).then(function (value) {
+                if (!value || img._stored) return;
+                iconCache[key] = value;
+                img._stored = true;
+                img.src = value;
+                show();
+            });
+        }
     }
 
     function tileFace(item, deferIcon) {
@@ -327,7 +388,7 @@
                 word.style.color = item.brand.fg;
                 tile.appendChild(word);
             } else {
-                tile.appendChild(markEl(item.brand, { pad: true }));
+                tile.appendChild(markEl(item.brand, { pad: true, home: true }));
             }
         } else {
             tile.style.background = glassBg('hsl(' + hue(item.label) + ',32%,28%)');
@@ -335,9 +396,9 @@
             tile.appendChild(mono);
             if (item.iconPath) {
                 if (deferIcon) {
-                    tile._loadIcon = function () { tryIcon(tile, mono, item.iconPath, item.iconPad); };
+                    tile._loadIcon = function () { tryIcon(tile, mono, item.iconPath, item.iconPad, iconCacheKey(item, item.iconPath)); };
                 } else {
-                    tryIcon(tile, mono, item.iconPath, item.iconPad);
+                    tryIcon(tile, mono, item.iconPath, item.iconPad, iconCacheKey(item, item.iconPath));
                 }
             }
         }
@@ -802,7 +863,7 @@
                 }
                 var mono = el('div', 'mono', initials(item.label).toUpperCase());
                 logo.appendChild(mono);
-                if (item.iconPath) tryIcon(logo, mono, item.iconPath, item.iconPad);
+                if (item.iconPath) tryIcon(logo, mono, item.iconPath, item.iconPad, iconCacheKey(item, item.iconPath));
             }
         });
         if (plugged) {
@@ -2010,6 +2071,15 @@
         }, HOME_IDLE_MS);
     }
 
+    // The first directional key after the Home selection fades should wake the tile only.
+    // Holding the key still starts the normal repeat, so movement begins on the next repeat.
+    function wakeHomeIdle() {
+        var home = $('home');
+        if (!home || (!idleFocusEl && !home.querySelector('.idle-focus-hidden'))) return false;
+        resetHomeIdleTimer();
+        return true;
+    }
+
     function isMusicControl(el) {
         return el === $('music-btn-prev')
             || el === $('music-btn-play')
@@ -2571,7 +2641,7 @@
                 grid.appendChild(allAppsModeTile(item));
                 return;
             }
-            var tile = appTile(item, true);
+            var tile = appTile(item, false);
             if (state.showHiddenApps && item.included) {
                 tile.classList.add('app-included');
                 tile.querySelector('.label').textContent = 'Included · ' + item.label;
@@ -2581,29 +2651,8 @@
         allGridSignature = signature;
     }
 
-    // All apps can contain hundreds of entries. Keep the grid available for focus navigation,
-    // but only decode/process native icons for the focused row and nearby rows.
-    function warmAllIcons(focused) {
-        var grid = $('all-grid');
-        var tiles = UI.children(grid);
-        var index = tiles.indexOf(focused);
-        if (index < 0) return;
-        var cols = window.Appearance && Appearance.gridCols ? Appearance.gridCols() : GRID_COLS;
-        var row = Math.floor(index / cols);
-        var rowCount = Math.ceil(tiles.length / cols);
-        var first = Math.max(0, row - 1);
-        var end = Math.min(rowCount, row + 3);
-        for (var r = first; r < end; r++) {
-            var from = r * cols;
-            var to = Math.min(tiles.length, from + cols);
-            for (var i = from; i < to; i++) {
-                if (tiles[i]._loadIcon) {
-                    tiles[i]._loadIcon();
-                    tiles[i]._loadIcon = null;
-                }
-            }
-        }
-    }
+    // All app icons are loaded when the grid is rendered; focus movement does no icon work.
+    function warmAllIcons() {}
 
     var labLogHooked = false;
 
@@ -3168,8 +3217,8 @@
         apps.forEach(function (app) {
             var old = previous[app.id];
             if (old && (old.iconPath !== app.iconPath || (old.version || '') !== (app.version || ''))) {
-                delete iconCache[old.iconPath];
-                delete iconCache[app.iconPath];
+                delete iconCache[iconCacheKey(old, old.iconPath)];
+                delete iconCache[iconCacheKey(app, app.iconPath)];
             }
         });
         state.appsSig = sig;
@@ -3254,7 +3303,9 @@
             e.stopImmediatePropagation();
             var tap = !settingsUpFired && !settingsUpCancelled && settingsHoldAllowed();
             resetSettingsUp();
-            if (tap) UI.moveFocus(-1, 0);
+            if (tap) {
+                if (!window.Home || !Home.wakeHomeIdle || !Home.wakeHomeIdle()) UI.moveFocus(-1, 0);
+            }
         }, true);
         document.addEventListener('visibilitychange', function () { if (document.hidden) resetSettingsUp(); });
         window.addEventListener('blur', resetSettingsUp);
@@ -3356,6 +3407,9 @@
             // Hold ▲ is handled separately; a tap performs normal row navigation.
             // Hold OK on an app/console starts rearrange; while moving, ◀▶ swap and OK places.
             onKey: function (k) {
+                if ((k === KEY.LEFT || k === KEY.RIGHT || k === KEY.UP || k === KEY.DOWN) && wakeHomeIdle()) {
+                    return true;
+                }
                 if (rearrange.active) {
                     if (k === KEY.LEFT) return rearrangeMove(-1);
                     if (k === KEY.RIGHT) return rearrangeMove(1);
@@ -3628,6 +3682,7 @@
         updateClock: updateClock,
         updateWeather: updateWeather,
         updateHeaderSeparators: updateHeaderSeparators,
+        wakeHomeIdle: wakeHomeIdle,
         updateSystemStats: updateSystemStats,
         reloadApps: loadApps,
         miniTile: miniTile,

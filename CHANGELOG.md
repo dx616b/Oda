@@ -4,7 +4,8 @@
 
 ### Home
 - All apps keeps hidden system helpers out by default, but **Show hidden apps** lets you explicitly include selected app IDs; the choice persists, stale IDs are pruned on refresh, and apps sharing a name remain separate.
-- App IDs containing `Test` inside a product name (such as Moonlight WebRTC) are no longer mistaken for test apps.
+- User-installed apps are not hidden just because their name or ID contains development words such as `test`, `dev`, `preview`, `service`, or `plugin`.
+- The TV tile mark is enlarged to match the visual weight of the other app icons, with a separate inset for the large Home tile so its antenna and feet stay balanced; Quick picks retain the larger mark.
 
 ## 0.9.18
 
