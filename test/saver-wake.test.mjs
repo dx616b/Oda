@@ -105,24 +105,29 @@ test('photo rotation continues after Picture Off even when the TV never delivers
     assert.equal(f.ctx.dark, false, 'no second go-dark while the wake key is missing');
 });
 
-test('local key-resume test can pause at Screen Off and advance immediately when the app receives a key', () => {
+test('local key-resume test pauses while off, then resumes on the normal photo interval after a key', () => {
     const calls = [];
     let hold = true;
+    let now = 1000;
     const wakeDiagnostics = {
         pausePhotosWhileOff: screenIsOff => hold && screenIsOff,
         photoAdvanceRequested: () => calls.push('advance-requested')
     };
     const ctx = vm.createContext({
         window: { WakeDiagnostics: wakeDiagnostics },
-        dark: false, paused: false, screenIsOff: true, openedAt: 0, nextPhotoAt: 1000, nextPanAt: 0,
-        chromeHidden: true, lastChromeAt: 0, Date: { now: () => 1000 },
+        dark: false, paused: false, screenIsOff: true, openedAt: 0, nextPhotoAt: 5000, nextPanAt: 0,
+        chromeHidden: true, lastChromeAt: 0, Date: { now: () => now },
         darkAfter: () => ({ ms: 0 }), chromeHide: () => ({ ms: 0 }), rotating: () => true,
         updateClock() {}, advancePhoto() { calls.push('photo'); }, startPan() {}, goDark() {}, hideChrome() {}
     });
     vm.runInContext(fn('tick'), ctx);
     ctx.tick();
     assert.deepEqual(calls, [], 'diagnostic mode holds photo rotation only while screenIsOff');
-    hold = false; // WakeDiagnostics.onScreenOffKey clears the temporary test hold.
+    hold = false; // The received key releases the temporary test hold.
+    ctx.screenIsOff = false;
+    ctx.tick();
+    assert.deepEqual(calls, [], 'waking does not force a photo before its scheduled interval');
+    now = 5000;
     ctx.tick();
     assert.deepEqual(calls, ['photo', 'advance-requested']);
     assert.match(source, /wakeDiagnostics\.onScreenOffKey\(k\)/);
