@@ -2,12 +2,13 @@
 
 Oda installs alongside Arn0+ so you can verify the new app before removing the old one.
 
-1. Install Oda from Apps2Samsung when its listing is available, or install its release WGT with Apps2Samsung → **Custom WGT**.
-2. In Arn0+, open **Settings → Advanced → Prepare Oda migration**. Set and confirm a passphrase of at least 8 characters. Arn0+ saves an encrypted `oda-migration.json` file to the TV's shared **Documents** storage.
-3. In Oda, open **Settings → Advanced → Import Arn0+ setup** and enter the same passphrase.
-4. Verify your Home layout, sources, credentials, saved photos, music, weather, and screensaver. Keep Arn0+ installed until Oda works.
-5. In Oda, use **Settings → Advanced → Delete Oda migration backup**, then uninstall Arn0+ yourself.
+1. Update the existing Arn0+ installation **in place** with the migration-export build. Use the same Apps2Samsung listing/signing identity as the current install. Do not uninstall Arn0+ or install it as a second app; the exporter must read the storage that contains your settings.
+2. Install Oda from Apps2Samsung when its listing is available, or install its WGT with Apps2Samsung → **Custom WGT**.
+3. In the existing Arn0+ app, open **Settings → Advanced → Prepare Oda migration** and confirm the warning. It writes `oda-migration.json` to TV-shared Documents.
+4. Open Oda → **Settings → Advanced → Import Arn0+ setup**. Oda imports settings, provider credentials and pinned photos, then deletes the backup after a successful import.
+5. Verify Home, sources, credentials, saved photos, music, weather, Quick Picks, and the screensaver. Keep Arn0+ installed until Oda works. If automatic backup cleanup failed, Oda → **Settings → Advanced → Delete Oda migration backup**.
+6. Uninstall Arn0+ yourself only after confirming the migration.
 
-The backup is encrypted locally and is not uploaded. The passphrase is not stored. Oda uses a separate Vetro Shard, so enable the Oda Shard in Vetro before using screen-off. If Documents access or import fails, leave Arn0+ installed and report your TV model, Tizen version, and app versions.
+The temporary backup is **not encrypted** and contains saved passwords/API keys and pinned-photo data. It stays on the TV and is deleted after a successful import; shared Documents may be readable by other apps. Do not copy or share the file. Oda uses a separate Vetro Shard, so enable the Oda Shard in Vetro before using screen-off.
 
 **TV validation required:** Shared Documents access and a full transfer still need confirmation on supported Samsung TV models before this flow is recommended for general use.
