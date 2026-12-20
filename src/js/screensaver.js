@@ -2169,10 +2169,16 @@
         updateClock();
         var hideAfter = chromeHide().ms;
         if (hideAfter && !chromeHidden && now - lastChromeAt >= hideAfter) hideChrome();
-        // Keep rotating behind Picture Off: the TV may consume its wake key, so screenIsOff
-        // can stay true after the panel wakes. Waiting for an app key would stall photo changes.
-        if (!paused && rotating() && now >= nextPhotoAt) {
+        // Keep rotating behind Picture Off normally: the TV may consume its wake key, so
+        // screenIsOff can stay true after the panel wakes. A local Lab test can temporarily
+        // restore the old pause to prove that a delivered key resumes photo advancement.
+        var wakeDiagnostics = typeof window !== 'undefined' && window.WakeDiagnostics;
+        var diagnosticHold = wakeDiagnostics && wakeDiagnostics.pausePhotosWhileOff
+            ? wakeDiagnostics.pausePhotosWhileOff(screenIsOff)
+            : false;
+        if (!paused && !diagnosticHold && rotating() && now >= nextPhotoAt) {
             advancePhoto();
+            if (wakeDiagnostics && wakeDiagnostics.photoAdvanceRequested) wakeDiagnostics.photoAdvanceRequested();
         } else if (nextPanAt && now >= nextPanAt) {
             // The photo has reached the far corner; send it back the other way.
             startPan();
@@ -2385,6 +2391,11 @@
                 // Black screen: wake only. Chrome hidden: show writings only.
                 if (screenIsOff) {
                     screenIsOff = false;
+                    var wakeDiagnostics = typeof window !== 'undefined' && window.WakeDiagnostics;
+                    var resumePhotoTest = wakeDiagnostics && wakeDiagnostics.onScreenOffKey
+                        ? wakeDiagnostics.onScreenOffKey(k)
+                        : false;
+                    if (resumePhotoTest) nextPhotoAt = Date.now();
                     // Someone is here: the go-dark clock starts again from this key.
                     openedAt = Date.now();
                     DevLog.log('Screen saver: key ' + k + ' after the TV screen was off');
