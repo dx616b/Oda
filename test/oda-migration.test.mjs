@@ -24,6 +24,17 @@ function payload() {
     };
 }
 
+test('export saves a settings snapshot from the current app state without config.local.js', () => {
+    const format = migrationFormat();
+    const values = {};
+    const storage = {
+        getItem: key => Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null,
+        setItem: (key, value) => { values[key] = String(value); }
+    };
+    const prefs = { save: () => { storage.setItem('arn0.prefs.v1', '{"wallpaper":{"mode":"live"}}'); return true; } };
+    assert.equal(format.ensurePrefsSaved(storage, prefs), '{"wallpaper":{"mode":"live"}}');
+});
+
 test('Oda accepts a valid versioned Arn0+ settings and pin backup', () => {
     const format = migrationFormat();
     const value = payload();
