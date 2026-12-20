@@ -189,23 +189,6 @@
         }
     }
 
-    function listenApplicationLifecycle() {
-        try {
-            var app = window.tizen && tizen.application && tizen.application.getCurrentApplication
-                ? tizen.application.getCurrentApplication() : null;
-            if (!app || typeof app.addEventListener !== 'function') {
-                log('Tizen app lifecycle events unavailable');
-                return;
-            }
-            ['pause', 'resume'].forEach(function (type) {
-                var callback = function () { log('Tizen application ' + type); };
-                if (app.addEventListener(type, callback) === false) return;
-                listeners.push({ target: app, type: type, callback: callback, capture: false });
-                log('Tizen application listener registered', { event: type });
-            });
-        } catch (error) { log('Tizen app lifecycle probe failed', { error: DevLog.errorText(error) }); }
-    }
-
     function stop(reason) {
         if (!active) return;
         active = false;
@@ -260,7 +243,6 @@
             }, true);
         });
         apiInventory();
-        listenApplicationLifecycle();
         listenDisplayChanges();
         sampleDisplayProperty();
         sampleKnownGetters();
