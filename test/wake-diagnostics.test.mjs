@@ -69,7 +69,7 @@ function setup() {
     };
 }
 
-test('Lab wake diagnostics logs key, visibility, page lifecycle, DISPLAY brightness and direct query without setters', () => {
+test('Lab wake diagnostics logs key, visibility, focus, lifecycle, DISPLAY brightness and direct query without setters', () => {
     const f = setup();
     assert.match(f.action.label, /wake \+ display diagnostics/i);
     f.action.run();
@@ -78,7 +78,7 @@ test('Lab wake diagnostics logs key, visibility, page lifecycle, DISPLAY brightn
     f.document.visibilityState = 'hidden';
     f.document.fire('visibilitychange');
     f.window.fire('blur');
-    f.window.fire('pageshow');
+    f.appEvents().pause();
     f.changeBrightness(0);
     [...f.intervals.values()][0].fn();
     const messages = f.logs.map(item => item.message);
@@ -88,7 +88,7 @@ test('Lab wake diagnostics logs key, visibility, page lifecycle, DISPLAY brightn
     assert.ok(messages.some(message => /key down/.test(message)));
     assert.ok(messages.some(message => /visibilitychange/.test(message)));
     assert.ok(messages.some(message => /window blur/.test(message)));
-    assert.ok(messages.some(message => /window pageshow/.test(message)));
+    assert.ok(messages.some(message => /Tizen application pause/.test(message)));
     assert.ok(messages.some(message => /DISPLAY event/.test(message)));
     assert.ok(messages.some(message => /API value changed/.test(message)));
     assert.ok(messages.includes('display-state probe requested'));
