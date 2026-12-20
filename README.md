@@ -180,6 +180,8 @@ without replacing stable; normal `v*` tags publish stable versioned WGTs.
 
 ## Thanks
 
+See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how code, testing and bug-report contributions are credited.
+
 - [NelsonEU](https://github.com/NelsonEU) — original Arn0 launcher
 - [PatrickSt1991](https://github.com/PatrickSt1991) / [Apps2Samsung](https://apps2samsung.com/) — install & catalog
 - [andrearicci93](https://github.com/andrearicci93) / [Vetro](https://github.com/andrearicci93/vetro) — Home remapping
