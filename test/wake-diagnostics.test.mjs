@@ -101,22 +101,6 @@ test('Lab wake diagnostics logs key, visibility, page lifecycle, DISPLAY brightn
     assert.equal(f.displayChange(), null);
 });
 
-test('key-resume test holds photo changes while screenIsOff, then releases and forces an immediate advance on a received key', () => {
-    const f = setup();
-    const action = f.ctx.window.WakeDiagnostics.actions()[1];
-    assert.match(action.label, /key-resume photo test/i);
-    action.run();
-    assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(true), true);
-    assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(false), false);
-    assert.equal(f.ctx.window.WakeDiagnostics.onScreenOffKey(10009), true);
-    assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(true), false);
-    f.ctx.window.WakeDiagnostics.photoAdvanceRequested();
-    const messages = f.logs.map(item => item.message);
-    assert.ok(messages.some(message => /photo rotation held while screenIsOff/.test(message)));
-    assert.ok(messages.some(message => /photo advance requested after screen-off key/.test(message)));
-    f.ctx.window.WakeDiagnostics.stop('test-cleanup');
-});
-
 test('wake diagnostics action appears only in a local dev build', () => {
     const home = read('src/js/home.js');
     assert.match(home, /localDiagnostics && window\.WakeDiagnostics/);

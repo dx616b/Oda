@@ -105,29 +105,6 @@ test('photo rotation continues after Picture Off even when the TV never delivers
     assert.equal(f.ctx.dark, false, 'no second go-dark while the wake key is missing');
 });
 
-test('local key-resume test can pause at Screen Off and advance immediately when the app receives a key', () => {
-    const calls = [];
-    let hold = true;
-    const wakeDiagnostics = {
-        pausePhotosWhileOff: screenIsOff => hold && screenIsOff,
-        photoAdvanceRequested: () => calls.push('advance-requested')
-    };
-    const ctx = vm.createContext({
-        window: { WakeDiagnostics: wakeDiagnostics },
-        dark: false, paused: false, screenIsOff: true, openedAt: 0, nextPhotoAt: 1000, nextPanAt: 0,
-        chromeHidden: true, lastChromeAt: 0, Date: { now: () => 1000 },
-        darkAfter: () => ({ ms: 0 }), chromeHide: () => ({ ms: 0 }), rotating: () => true,
-        updateClock() {}, advancePhoto() { calls.push('photo'); }, startPan() {}, goDark() {}, hideChrome() {}
-    });
-    vm.runInContext(fn('tick'), ctx);
-    ctx.tick();
-    assert.deepEqual(calls, [], 'diagnostic mode holds photo rotation only while screenIsOff');
-    hold = false; // WakeDiagnostics.onScreenOffKey clears the temporary test hold.
-    ctx.tick();
-    assert.deepEqual(calls, ['photo', 'advance-requested']);
-    assert.match(source, /wakeDiagnostics\.onScreenOffKey\(k\)/);
-});
-
 test('photo rotation still respects pause, black mode, rotation preference and the interval', () => {
     for (const [overrides, expected] of [
         [{ screenIsOff: false }, 1],
@@ -166,5 +143,5 @@ test('the screen is switched off once: no second go-dark while it is off, and a 
     assert.deepEqual(run({ screenIsOff: false, elapsed: 900000 }), ['dark'], 'normal: goes dark after the set time');
     assert.deepEqual(run({ screenIsOff: true, elapsed: 900000 }), ['clock'], 'screen already off: no second Picture Off');
     assert.deepEqual(run({ screenIsOff: true, elapsed: 5 * 900000 }), ['clock'], 'however long it stays off');
-    assert.match(source, /if \(screenIsOff\) \{\s*screenIsOff = false;[\s\S]*?openedAt = Date\.now\(\);/);
+    assert.match(source, /if \(screenIsOff\) \{\s*screenIsOff = false;\s*\/\/ Someone is here: the go-dark clock starts again from this key\.\s*openedAt = Date\.now\(\);/);
 });

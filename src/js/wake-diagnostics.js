@@ -14,10 +14,6 @@
     var eventCount = 0;
     var sampleCount = 0;
     var errorLogged = {};
-    var photoResumeTest = false;
-    var photoHoldLogged = false;
-    var photoResumeDeadline = null;
-    var photoResumePending = false;
 
     function elapsed() { return Date.now() - startedAt; }
 
@@ -193,53 +189,8 @@
         }
     }
 
-    function finishPhotoResumeTest(reason) {
-        if (!photoResumeTest) return;
-        photoResumeTest = false;
-        photoHoldLogged = false;
-        photoResumePending = false;
-        if (photoResumeDeadline !== null) clearTimeout(photoResumeDeadline);
-        photoResumeDeadline = null;
-        log('key-resume photo test ended', { reason: reason || 'manual' });
-    }
-
-    function togglePhotoResumeTest() {
-        if (photoResumeTest) { finishPhotoResumeTest('manual-stop'); return; }
-        if (!active) start();
-        photoResumeTest = true;
-        photoHoldLogged = false;
-        photoResumePending = false;
-        log('key-resume photo test armed', { instruction: 'when Picture Off is confirmed, photos pause until a remote key reaches the screensaver' });
-        photoResumeDeadline = setTimeout(function () { finishPhotoResumeTest('time-limit'); }, MAX_MS);
-        UI.toast('Key-resume photo test armed — use the remote after Picture Off');
-    }
-
-    function pausePhotosWhileOff(screenIsOff) {
-        if (!photoResumeTest || !screenIsOff) return false;
-        if (!photoHoldLogged) {
-            photoHoldLogged = true;
-            log('photo rotation held while screenIsOff; waiting for a key');
-        }
-        return true;
-    }
-
-    function onScreenOffKey(key) {
-        if (!photoResumeTest) return false;
-        finishPhotoResumeTest('remote-key-received');
-        photoResumePending = true;
-        log('screen-off key received; allowing an immediate photo advance', { key: key });
-        return true;
-    }
-
-    function photoAdvanceRequested() {
-        if (!photoResumePending) return;
-        photoResumePending = false;
-        log('photo advance requested after screen-off key');
-    }
-
     function stop(reason) {
         if (!active) return;
-        finishPhotoResumeTest('diagnostics-stopped');
         active = false;
         if (interval !== null) clearInterval(interval);
         if (deadline !== null) clearTimeout(deadline);
@@ -307,14 +258,8 @@
 
     window.WakeDiagnostics = {
         actions: function () {
-            return [
-                { label: 'Start/stop wake + display diagnostics (30 min)', run: start },
-                { label: 'Arm/disarm key-resume photo test (30 min)', run: togglePhotoResumeTest }
-            ];
+            return [{ label: 'Start/stop wake + display diagnostics (30 min)', run: start }];
         },
-        pausePhotosWhileOff: pausePhotosWhileOff,
-        onScreenOffKey: onScreenOffKey,
-        photoAdvanceRequested: photoAdvanceRequested,
         stop: stop
     };
 })();
