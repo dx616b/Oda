@@ -2169,8 +2169,9 @@
         updateClock();
         var hideAfter = chromeHide().ms;
         if (hideAfter && !chromeHidden && now - lastChromeAt >= hideAfter) hideChrome();
-        // While the TV's own screen is off nobody sees a new photo, so none is fetched until a key arrives.
-        if (!paused && !screenIsOff && rotating() && now >= nextPhotoAt) {
+        // Keep rotating behind Picture Off: the TV may consume its wake key, so screenIsOff
+        // can stay true after the panel wakes. Waiting for an app key would stall photo changes.
+        if (!paused && rotating() && now >= nextPhotoAt) {
             advancePhoto();
         } else if (nextPanAt && now >= nextPanAt) {
             // The photo has reached the far corner; send it back the other way.
