@@ -15,48 +15,62 @@ function localStore(seed = {}) {
     };
 }
 
-function documentFs(files, hangCreateFile = false) {
-    function file(name) {
-        return {
-            get fileSize() { return (files.get(name) || '').length; },
-            openStream(mode, success) {
-                assert.equal(mode, 'w');
-                success({ write(text) { files.set(name, text); }, close() {} });
-            },
-            readAsText(success) { success(files.get(name)); },
-            deleteFile(success) { files.delete(name); success(); }
-        };
-    }
-    const directory = {
-        resolve(name, success, failure) {
-            if (files.has(name)) success(file(name));
-            else failure(new Error('not found'));
-        },
-        createFile(name, success) {
-            files.set(name, '');
-            if (!hangCreateFile) success(file(name));
-        }
-    };
+function copy(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
+function createTransferChannel() {
     return {
-        resolve(location, success) {
-            assert.equal(location, 'documents');
-            success(directory);
+        pending: null,
+        expired: false,
+        failOdaFetch: false,
+        client() {
+            var channel = this;
+            return {
+                discover: target => Promise.resolve(target === 'arn0plus' ? 8130 : 8131),
+                post(target, path, body) {
+                    if (target === 'arn0plus' && path === '/migration/prepare') {
+                        if (channel.expired) return Promise.reject(new Error('companion-not-found'));
+                        channel.pending = copy(body);
+                        return Promise.resolve({ ok: true, expiresInSeconds: 600 });
+                    }
+                    if (target === 'arn0plus' && (path === '/migration/peek' || path === '/migration/complete' || path === '/migration/discard')) {
+                        if (path === '/migration/peek') {
+                            return channel.pending
+                                ? Promise.resolve(copy(channel.pending))
+                                : Promise.reject(new Error('no-pending-transfer'));
+                        }
+                        channel.pending = null;
+                        return Promise.resolve({ ok: true });
+                    }
+                    if (target === 'oda' && path === '/migration/fetch') {
+                        if (channel.failOdaFetch) return Promise.reject(new Error('source-companion-unreachable: EHOSTUNREACH'));
+                        return channel.pending
+                            ? Promise.resolve(copy(channel.pending))
+                            : Promise.reject(new Error('no-pending-transfer'));
+                    }
+                    if (target === 'oda' && (path === '/migration/complete' || path === '/migration/discard')) {
+                        channel.pending = null;
+                        return Promise.resolve({ ok: true });
+                    }
+                    return Promise.reject(new Error('route-not-found'));
+                }
+            };
         }
     };
 }
 
 function createApp(options = {}) {
     const storage = options.storage || localStore();
-    const files = options.files || new Map();
     const menus = [];
     const toasts = [];
     const pending = [];
+    const transfer = options.transfer || createTransferChannel();
     const wallpaper = {
         exportPinBlobs: () => options.exportPins ? options.exportPins() : Promise.resolve([]),
         replacePinBlobs: blobs => { wallpaper.imported = blobs; return Promise.resolve(); }
     };
     const window = {
-        tizen: { filesystem: documentFs(files, options.hangCreateFile) },
         UI: {
             menu(title, rows) {
                 menus.push(title);
@@ -73,13 +87,16 @@ function createApp(options = {}) {
                 }
                 return true;
             }
-        }
+        },
+        CompanionClient: transfer.client(options.role || 'arn0plus')
     };
     const context = vm.createContext({
         window,
         UI: window.UI,
         Wallpaper: window.Wallpaper,
-        tizen: window.tizen,
+        Prefs: window.Prefs,
+        CompanionClient: window.CompanionClient,
+        DevLog: { log() {} },
         localStorage: storage,
         Promise,
         Uint8Array,
@@ -91,60 +108,30 @@ function createApp(options = {}) {
         Array,
         String,
         Error,
-        setTimeout(callback) { Promise.resolve().then(callback); return 1; },
+        setTimeout(callback) { callback(); return 1; },
         clearTimeout() {},
         location: { reload() { window.reloaded = true; } }
     });
     vm.runInContext(source, context);
-    return { window, storage, files, menus, toasts, pending, wallpaper };
+    return { window, storage, menus, toasts, pending, wallpaper, transfer };
 }
 
-test('export writes a local migration backup even when preferences had not been saved yet', async () => {
-    const app = createApp({ choose(title, rows) {
-        if (title === 'Create Oda migration backup?') rows[1].run();
+test('export snapshots current preferences and places a one-time transfer in companion memory', async () => {
+    const transfer = createTransferChannel();
+    const app = createApp({ transfer, choose(title, rows) {
+        if (title === 'Prepare Oda migration transfer?') rows[1].run();
     } });
     app.window.OdaMigration.exportForOda();
     assert.equal(app.pending.length, 1);
     await app.pending[0];
-    const saved = app.files.get('oda-migration.json');
-    assert.ok(saved, 'backup was written to shared Documents');
-    const payload = JSON.parse(saved);
-    assert.equal(payload.format, 'arn0plus-settings');
-    assert.equal(JSON.parse(payload.local['arn0.prefs.v1']).wallpaper.mode, 'live');
-    assert.equal(app.toasts.at(-1), 'Backup saved to TV Documents. It is unencrypted; keep it on this TV and import it into Oda now.');
+    assert.equal(transfer.pending.format, 'arn0plus-settings');
+    assert.equal(JSON.parse(transfer.pending.local['arn0.prefs.v1']).wallpaper.mode, 'live');
+    assert.equal(app.toasts.at(-1), 'Transfer prepared in Arn0+ companion memory. It expires in 10 minutes; import it into Oda now.');
 });
 
-test('export recovers a created file when Tizen never calls createFile success', async () => {
-    const app = createApp({
-        hangCreateFile: true,
-        choose(title, rows) {
-            if (title === 'Create Oda migration backup?') rows[1].run();
-        }
-    });
-    app.window.OdaMigration.exportForOda();
-    await app.pending[0];
-    await Promise.resolve();
-    const saved = app.files.get('oda-migration.json');
-    assert.ok(saved, 'file was resolved after the create callback failed to arrive');
-    assert.equal(JSON.parse(saved).format, 'arn0plus-settings');
-    assert.equal(app.toasts.at(-1), 'Backup saved to TV Documents. It is unencrypted; keep it on this TV and import it into Oda now.');
-});
-
-test('export includes a bounded reason when the TV rejects pin storage access', async () => {
-    const app = createApp({
-        exportPins: () => Promise.reject(new Error('IndexedDB access denied')),
-        choose(title, rows) {
-            if (title === 'Create Oda migration backup?') rows[1].run();
-        }
-    });
-    app.window.OdaMigration.exportForOda();
-    await app.pending[0].catch(() => {});
-    await Promise.resolve();
-    assert.match(app.toasts.at(-1), /Migration failed \(IndexedDB access denied\)/);
-});
-
-test('Oda imports the backup, restores settings, and deletes the temporary file', async () => {
-    const files = new Map([['oda-migration.json', JSON.stringify({
+test('Oda imports a companion transfer, restores settings, and acknowledges it', async () => {
+    const transfer = createTransferChannel();
+    transfer.pending = {
         format: 'arn0plus-settings',
         version: 1,
         createdAt: '2026-12-20T00:00:00.000Z',
@@ -153,20 +140,51 @@ test('Oda imports the backup, restores settings, and deletes the temporary file'
             'arn0.subsonic.creds.v1': JSON.stringify({ user: 'tv', password: 'secret' })
         },
         pins: []
-    })]]);
-    const app = createApp({ files, choose(title, rows) {
+    };
+    const app = createApp({ transfer, role: 'oda', choose(title, rows) {
         if (title === 'Import Arn0+ setup?') rows[1].run();
-        if (title === 'Import unencrypted backup?') rows[1].run();
+        if (title === 'Import unencrypted transfer?') rows[1].run();
     } });
     app.window.OdaMigration.importFromArn0();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(app.pending.length, 1);
     await app.pending[0];
-    await new Promise(resolve => setImmediate(resolve));
+    await app.pending[1];
+    await Promise.resolve();
     assert.deepEqual(JSON.parse(app.storage.getItem('arn0.prefs.v1')), {
         wallpaper: { mode: 'photo', photo: 'coast' }
     });
     assert.equal(JSON.parse(app.storage.getItem('arn0.subsonic.creds.v1')).password, 'secret');
-    assert.equal(files.has('oda-migration.json'), false);
+    assert.equal(transfer.pending, null);
     assert.equal(app.window.reloaded, true);
+});
+
+test('Oda web app falls back to the discovered Arn0+ companion when companion-to-companion TCP is blocked', async () => {
+    const transfer = createTransferChannel();
+    transfer.failOdaFetch = true;
+    transfer.pending = {
+        format: 'arn0plus-settings',
+        version: 1,
+        createdAt: '2026-12-20T00:00:00.000Z',
+        local: { 'arn0.prefs.v1': JSON.stringify({ wallpaper: { mode: 'live' } }) },
+        pins: []
+    };
+    const app = createApp({ transfer, role: 'oda', choose(title, rows) {
+        if (title === 'Import Arn0+ setup?') rows[1].run();
+    } });
+    app.window.OdaMigration.importFromArn0();
+    await app.pending[0];
+    assert.ok(app.menus.includes('Import unencrypted transfer?'));
+    assert.ok(transfer.pending, 'handoff remains available until import is acknowledged');
+});
+
+test('export includes a bounded reason when the TV rejects pin storage access', async () => {
+    const app = createApp({
+        exportPins: () => Promise.reject(new Error('IndexedDB access denied')),
+        choose(title, rows) {
+            if (title === 'Prepare Oda migration transfer?') rows[1].run();
+        }
+    });
+    app.window.OdaMigration.exportForOda();
+    await app.pending[0].catch(() => {});
+    await Promise.resolve();
+    assert.match(app.toasts.at(-1), /Migration failed \(IndexedDB access denied\)/);
 });

@@ -33,10 +33,13 @@ test('release WGT includes user-support probes but excludes power experiments an
     const pkg = build(fixture(t), 'release');
     assert.ok(pkg.names.includes('js/platform-probe.js'));
     assert.ok(pkg.names.includes('js/render-probe.js'));
+    assert.ok(pkg.names.includes('js/companion-client.js'));
+    assert.ok(pkg.names.includes('service/migration-channel.js'));
     assert.equal(pkg.names.includes('js/platform-probe-experimental.js'), false);
     const html = pkg.text('index.html');
     assert.ok(html.includes('js/platform-probe.js'));
     assert.ok(html.includes('js/render-probe.js'));
+    assert.ok(html.includes('js/companion-client.js'));
     assert.equal(html.includes('js/platform-probe-experimental.js'), false);
     assert.ok(pkg.text('js/platform-probe.js').includes('Platform probe: what APIs this TV exposes'));
     assert.doesNotMatch(pkg.text('js/platform-probe.js'), /function tryScreenOff|power\.turnScreenOff\(/);
@@ -48,6 +51,8 @@ test('local WGT keeps support probes but does not load the experimental screen-o
     const pkg = build(fixture(t), 'local');
     assert.ok(pkg.names.includes('js/platform-probe.js'));
     assert.ok(pkg.names.includes('js/render-probe.js'));
+    assert.ok(pkg.names.includes('js/companion-client.js'));
+    assert.ok(pkg.names.includes('service/migration-channel.js'));
     const html = pkg.text('index.html');
     assert.ok(html.includes('js/platform-probe.js'));
     assert.equal(html.includes('js/platform-probe-experimental.js'), false);
