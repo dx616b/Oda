@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Screensaver
+- Keep changing pictures while Vetro Picture Off is active so waking the panel cannot leave the slideshow stuck when the TV consumes the wake key. Pictures continue to load while the panel is off; no Shard update or display-state polling is required.
+
 ## 0.9.19
 
 ### Home

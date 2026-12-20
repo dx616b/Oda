@@ -86,21 +86,46 @@ test('a real wake from black still shows the text and clears the overlay quickly
     assert.match(source, /if \(screenIsOff\) \{\s*screenIsOff = false;[\s\S]*?DevLog\.log\('Screen saver: key ' \+ k \+ ' after the TV screen was off'\);/);
 });
 
-test('while the TV screen is off no new photo is fetched, and photo changes resume with the first key', () => {
-    assert.match(fn('tick'), /if \(!paused && !screenIsOff && rotating\(\) && now >= nextPhotoAt\) \{\s*advancePhoto\(\);/);
-    const run = screenIsOff => {
-        const calls = [];
+test('photo rotation continues after Picture Off even when the TV never delivers its wake key', () => {
+    let now = 1000;
+    const f = setup();
+    Object.assign(f.ctx, {
+        paused: false, nextPhotoAt: 1000, nextPanAt: 0, chromeHidden: true, lastChromeAt: 0,
+        Date: { now: () => now }, darkAfter: () => ({ ms: 900000, label: '15 min' }),
+        chromeHide: () => ({ ms: 0 }), rotating: () => true,
+        advancePhoto() { f.calls.push('photo'); f.ctx.nextPhotoAt = now + 75000; }
+    });
+    vm.runInContext(fn('tick'), f.ctx);
+    f.ctx.goDark();
+    f.fire(null);
+    f.calls.length = 0;
+    for (now of [1000, 1001, 76000, 751000, 1501000]) f.ctx.tick();
+    assert.equal(f.calls.filter(c => c === 'photo').length, 4, 'photos keep changing without any key event');
+    assert.equal(f.ctx.screenIsOff, true, 'the TV consumed the wake key, so the app flag is still set');
+    assert.equal(f.ctx.dark, false, 'no second go-dark while the wake key is missing');
+});
+
+test('photo rotation still respects pause, black mode, rotation preference and the interval', () => {
+    for (const [overrides, expected] of [
+        [{ screenIsOff: false }, 1],
+        [{ screenIsOff: true }, 1],
+        [{ paused: true }, 0],
+        [{ dark: true }, 0],
+        [{ rotating: () => false }, 0],
+        [{ nextPhotoAt: 2000 }, 0]
+    ]) {
+        let photos = 0;
         const ctx = vm.createContext({
-            dark: false, paused: false, screenIsOff, openedAt: 0, nextPhotoAt: 0, nextPanAt: 0, chromeHidden: true, lastChromeAt: 0,
-            Date: { now: () => 1000 }, darkAfter: () => ({ ms: 0 }), chromeHide: () => ({ ms: 0 }), rotating: () => true,
-            updateClock: () => calls.push('clock'), advancePhoto: () => calls.push('photo'), startPan: () => calls.push('pan'), goDark() {}, hideChrome() {}
+            dark: false, paused: false, screenIsOff: true, openedAt: 0, nextPhotoAt: 1000, nextPanAt: 0,
+            chromeHidden: true, lastChromeAt: 0, Date: { now: () => 1000 },
+            darkAfter: () => ({ ms: 0 }), chromeHide: () => ({ ms: 0 }), rotating: () => true,
+            updateClock() {}, advancePhoto() { photos++; }, startPan() {}, goDark() {}, hideChrome() {},
+            ...overrides
         });
         vm.runInContext(fn('tick'), ctx);
         ctx.tick();
-        return calls;
-    };
-    assert.deepEqual(run(false), ['clock', 'photo']);
-    assert.deepEqual(run(true), ['clock'], 'the clock still runs, no photo is fetched');
+        assert.equal(photos, expected, JSON.stringify(overrides));
+    }
 });
 
 test('the screen is switched off once: no second go-dark while it is off, and a key starts the go-dark clock again', () => {
