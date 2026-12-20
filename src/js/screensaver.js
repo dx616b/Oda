@@ -2392,7 +2392,10 @@
                 if (screenIsOff) {
                     screenIsOff = false;
                     var wakeDiagnostics = typeof window !== 'undefined' && window.WakeDiagnostics;
-                    if (wakeDiagnostics && wakeDiagnostics.onScreenOffKey) wakeDiagnostics.onScreenOffKey(k);
+                    var resumePhotoTest = wakeDiagnostics && wakeDiagnostics.onScreenOffKey
+                        ? wakeDiagnostics.onScreenOffKey(k)
+                        : false;
+                    if (resumePhotoTest) nextPhotoAt = Date.now();
                     // Someone is here: the go-dark clock starts again from this key.
                     openedAt = Date.now();
                     DevLog.log('Screen saver: key ' + k + ' after the TV screen was off');

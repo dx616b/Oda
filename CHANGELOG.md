@@ -4,7 +4,7 @@
 
 ### Screensaver
 - Keep changing pictures while Vetro Picture Off is active so waking the panel cannot leave the slideshow stuck when the TV consumes the wake key. Pictures continue to load while the panel is off; no Shard update or display-state polling is required.
-- Local builds add a read-only Lab wake diagnostic for remote keys, visibility/focus/page lifecycle, display properties, available brightness/state getters, and a direct D-Bus display-state probe. They also add a key-resume test mode that pauses photo advances only while Vetro reports the panel off, then resumes the existing photo schedule when the app receives a key. Diagnostics expire after 30 minutes and call no setters.
+- Local builds add a read-only Lab wake diagnostic for remote keys, visibility/focus/page lifecycle, display properties, available brightness/state getters, and a direct D-Bus display-state probe. They also add a key-resume test mode that pauses photo advances only while Vetro reports the panel off, then forces an immediate advance when the app receives a key. Diagnostics expire after 30 minutes and call no setters.
 
 ## 0.9.19
 

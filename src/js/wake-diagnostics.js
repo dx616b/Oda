@@ -227,7 +227,7 @@
         if (!photoResumeTest) return false;
         finishPhotoResumeTest('remote-key-received');
         photoResumePending = true;
-        log('screen-off key received; normal photo schedule resumed', { key: key });
+        log('screen-off key received; allowing an immediate photo advance', { key: key });
         return true;
     }
 
