@@ -176,7 +176,9 @@
         });
         if (!local['arn0.prefs.v1']) return Promise.reject(new Error('no-settings'));
         if (!window.Wallpaper || !Wallpaper.exportPinBlobs) return Promise.reject(new Error('pins-unavailable'));
-        return Wallpaper.exportPinBlobs().then(function (items) {
+        return Promise.resolve().then(function () {
+            return Wallpaper.exportPinBlobs();
+        }).then(function (items) {
             return Promise.all(items.map(blobToRecord));
         }).then(function (pins) {
             var payload = {
@@ -211,7 +213,9 @@
         } catch (e) {
             return Promise.reject(new Error('backup-format'));
         }
-        return Wallpaper.exportPinBlobs().then(function (previousPins) {
+        return Promise.resolve().then(function () {
+            return Wallpaper.exportPinBlobs();
+        }).then(function (previousPins) {
             var previousLocal = {};
             CONFIG_KEYS.forEach(function (key) { previousLocal[key] = localStorage.getItem(key); });
             return Wallpaper.replacePinBlobs(pinBlobs).then(function () {
@@ -241,7 +245,8 @@
         if (code === 'settings-save-failed') return 'Arn0+ could not save its current settings. Keep the app installed and retry.';
         if (code === 'backup-format') return 'This migration backup is invalid or unsupported.';
         if (code === 'pins-unavailable') return 'Saved photos could not be read or restored.';
-        return 'Migration failed. Keep Arn0+ installed and try again.';
+        var detail = code ? String(code).replace(/[\r\n]+/g, ' ').slice(0, 80) : '';
+        return 'Migration failed' + (detail ? ' (' + detail + ')' : '') + '. Keep Arn0+ installed and try again.';
     }
 
     function toastError(err) {
