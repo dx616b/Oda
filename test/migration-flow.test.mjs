@@ -15,7 +15,7 @@ function localStore(seed = {}) {
     };
 }
 
-function documentFs(files) {
+function documentFs(files, hangCreateFile = false) {
     function file(name) {
         return {
             get fileSize() { return (files.get(name) || '').length; },
@@ -34,7 +34,7 @@ function documentFs(files) {
         },
         createFile(name, success) {
             files.set(name, '');
-            success(file(name));
+            if (!hangCreateFile) success(file(name));
         }
     };
     return {
@@ -56,7 +56,7 @@ function createApp(options = {}) {
         replacePinBlobs: blobs => { wallpaper.imported = blobs; return Promise.resolve(); }
     };
     const window = {
-        tizen: { filesystem: documentFs(files) },
+        tizen: { filesystem: documentFs(files, options.hangCreateFile) },
         UI: {
             menu(title, rows) {
                 menus.push(title);
@@ -91,7 +91,8 @@ function createApp(options = {}) {
         Array,
         String,
         Error,
-        setTimeout(callback) { callback(); },
+        setTimeout(callback) { Promise.resolve().then(callback); return 1; },
+        clearTimeout() {},
         location: { reload() { window.reloaded = true; } }
     });
     vm.runInContext(source, context);
@@ -110,6 +111,22 @@ test('export writes a local migration backup even when preferences had not been 
     const payload = JSON.parse(saved);
     assert.equal(payload.format, 'arn0plus-settings');
     assert.equal(JSON.parse(payload.local['arn0.prefs.v1']).wallpaper.mode, 'live');
+    assert.equal(app.toasts.at(-1), 'Backup saved to TV Documents. It is unencrypted; keep it on this TV and import it into Oda now.');
+});
+
+test('export recovers a created file when Tizen never calls createFile success', async () => {
+    const app = createApp({
+        hangCreateFile: true,
+        choose(title, rows) {
+            if (title === 'Create Oda migration backup?') rows[1].run();
+        }
+    });
+    app.window.OdaMigration.exportForOda();
+    await app.pending[0];
+    await Promise.resolve();
+    const saved = app.files.get('oda-migration.json');
+    assert.ok(saved, 'file was resolved after the create callback failed to arrive');
+    assert.equal(JSON.parse(saved).format, 'arn0plus-settings');
     assert.equal(app.toasts.at(-1), 'Backup saved to TV Documents. It is unencrypted; keep it on this TV and import it into Oda now.');
 });
 
