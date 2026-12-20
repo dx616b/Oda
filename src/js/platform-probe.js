@@ -137,13 +137,25 @@
 
     function filesystemCall(stage, invoke) {
         return new Promise(function (resolve, reject) {
-            function failed(error) {
-                reject(new Error(stage + ': ' + errText(error)));
+            var settled = false;
+            var timer = setTimeout(function () {
+                failed(new Error('timed out after 15 seconds'));
+            }, 15000);
+            function finish(callback, value) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                callback(value);
             }
+            function failed(error) {
+                finish(reject, new Error(stage + ': ' + errText(error)));
+            }
+            log('  ' + stage + ': starting');
             try {
                 invoke(function (value) {
+                    if (settled) return;
                     log('  ' + stage + ': ok');
-                    resolve(value);
+                    finish(resolve, value);
                 }, failed);
             } catch (error) {
                 failed(error);
