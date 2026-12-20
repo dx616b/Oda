@@ -2,8 +2,16 @@
 
 ## Unreleased
 
+## 0.9.20
+
+### Home
+- Add 18 streaming-service brand marks, including marks for several Canadian services.
+
 ### Screensaver
-- Keep changing pictures while Vetro Picture Off is active so waking the panel cannot leave the slideshow stuck when the TV consumes the wake key. Pictures continue to load while the panel is off; no Shard update or display-state polling is required.
+- Keep rotating photos behind Vetro Picture Off so the slideshow cannot stay stuck after waking the panel, even if the TV consumes its wake key. Photos continue to load while the panel is off; no Shard update or display-state polling is required.
+
+### Documentation
+- Add a contributor credit policy and a README contributor table for merged PRs, hardware testing and actionable bug reports.
 
 ## 0.9.19
 
