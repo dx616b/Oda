@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Migration
+- Add an encrypted **Prepare Oda migration** action that exports settings, provider credentials, and saved-photo data to TV-shared Documents. Shared storage still needs hardware validation.
+
 ## 0.9.20
 
 ### Home

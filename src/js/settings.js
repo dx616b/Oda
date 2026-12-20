@@ -250,6 +250,7 @@
         'TV Settings': 'Open Samsung TV Settings.',
         'Samsung Home': 'Open Samsung Smart Hub.',
         'Refresh app list': 'Rescan installed apps.',
+        'Prepare Oda migration': 'Create an encrypted transfer backup for Oda.',
         'Export settings': 'Send settings to the developer log.',
         'Lab': 'Run diagnostics and view logs.',
         'Reset all settings': 'Restore defaults; this cannot be undone.'
