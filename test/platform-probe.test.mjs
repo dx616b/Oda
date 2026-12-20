@@ -6,13 +6,14 @@ import test from 'node:test';
 const source = readFileSync(new URL('../src/js/platform-probe.js', import.meta.url), 'utf8');
 const experimental = readFileSync(new URL('../src/js/platform-probe-experimental.js', import.meta.url), 'utf8');
 const render = readFileSync(new URL('../src/js/render-probe.js', import.meta.url), 'utf8');
-function setup(tizen) {
+function setup(tizen, timers = {}) {
     const logs = [];
     const toasts = [];
     let busy = 0;
     const ctx = vm.createContext({ tizen, DevLog: { log: message => logs.push(message) },
         UI: { busyShow: () => busy++, busyHide: () => busy--, toast: text => toasts.push(text) },
-        setTimeout() { assert.fail('read-only probes must not schedule power changes'); },
+        setTimeout: timers.setTimeout || setTimeout,
+        clearTimeout: timers.clearTimeout || clearTimeout,
         requestAnimationFrame() { assert.fail('loading diagnostic modules must not start benchmarks'); } });
     ctx.window = ctx;
     vm.runInContext(source, ctx);
@@ -85,6 +86,16 @@ test('shared Documents probe logs the native resolve error for Lab diagnosis', a
     assert.ok(f.logs.some(line => line.includes('resolve documents (rw): NotFoundError: PlatformError')));
     assert.equal(f.busy(), 0);
     assert.match(f.toasts[0], /see Lab log/);
+});
+
+test('shared Documents probe times out a native call and releases the Lab busy state', async () => {
+    const tizen = { filesystem: { resolve(location, success) { success({ createFile() {} }); } } };
+    let timers = 0;
+    const f = setup(tizen, { setTimeout(callback) { timers++; if (timers === 2) callback(); return timers; }, clearTimeout() {} });
+    await f.ctx.PlatformProbe.actions()[1].run();
+    assert.ok(f.logs.some(line => line.includes('create temporary file: starting')));
+    assert.ok(f.logs.some(line => line.includes('timed out after 15 seconds')));
+    assert.equal(f.busy(), 0);
 });
 
 test('local experimental module adds its action separately; render module stays idle until selected', () => {
