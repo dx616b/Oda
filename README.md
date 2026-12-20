@@ -71,6 +71,8 @@ Setup and recovery notes: [docs/setup-tv.md](docs/setup-tv.md).
 1. Download the latest **[release `.wgt`](https://github.com/dx616b/Oda/releases/latest)**
 2. Apps2Samsung → **Custom WGT** (signs on install)
 
+Already using Arn0+? See the [migration guide](docs/migrate-from-arn0plus.md). Keep Arn0+ installed until Oda has imported and verified your setup.
+
 ## Navigate the launcher
 
 Use the TV remote; the on-screen hints show the available actions.
@@ -95,7 +97,7 @@ Open **Settings** by holding **▲** on Home. It’s one scrollable list; **How 
 | **Background & Screen saver** | Background, Screen saver, saved pins; Restore bundled photos and Excluded Live photos when available |
 | **Music & Radio** | Music settings: Radio, custom streams, Navidrome / Subsonic, playback, volume |
 | **System** | Resource details, Vetro integration, Navigation sound, TV Settings, Samsung Home |
-| **Advanced** | Refresh app list, Lab, reset settings |
+| **Advanced** | Refresh app list, Import Arn0+ setup, Delete migration backup, Lab, reset settings |
 
 Settings open directly from the list. **Top Home layout** reorders Clock and Weather and controls visibility for Clock, Weather, Music, and Resource usage. **Background** holds wallpaper and Live-source options.
 
