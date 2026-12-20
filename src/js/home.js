@@ -2660,13 +2660,6 @@
         var actions = [];
         if (window.PlatformProbe) actions = actions.concat(PlatformProbe.actions());
         if (window.SystemInfo) actions = actions.concat(SystemInfo.actions());
-        // Wake/brightness diagnostics are local-build only; they attach passive listeners and log
-        // platform values without changing display settings.
-        var localDiagnostics = window.LAUNCHER_LOCAL && LAUNCHER_LOCAL.devLogUrl;
-        if (localDiagnostics && window.ScreenOff && ScreenOff.probeDisplayState) {
-            actions.push({ label: 'Probe TV display-state query (read-only)', run: ScreenOff.probeDisplayState });
-        }
-        if (localDiagnostics && window.WakeDiagnostics) actions = actions.concat(WakeDiagnostics.actions());
         var list = $('lab-list');
         list.innerHTML = '';
         UI.resetScroll(list);

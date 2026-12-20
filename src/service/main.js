@@ -138,14 +138,6 @@ var server = http.createServer(function (req, res) {
         json(res, 200, systemStats.processProbe(), origin);
         return;
     }
-    if (parsed.pathname === '/screen-state-probe') {
-        // Read-only diagnostic: query the system bus directly, never via a shell command or Vetro.
-        require('./display-state-probe.js').query(function (result) {
-            result.companion = __dirname;
-            json(res, 200, result, origin);
-        });
-        return;
-    }
     if (parsed.pathname === '/vetro-status') {
         loadVetroModules();
         var statusPort = VetroMemory.normalizePort(parsed.query && parsed.query.port);

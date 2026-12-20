@@ -125,33 +125,6 @@ test('one request at a time, and the next one is allowed once it has ended', asy
     assert.equal(f.requests.length, 2);
 });
 
-test('Lab display probe calls the direct D-Bus diagnostic route and logs the app-side result', async () => {
-    const response = { status: 200, body: JSON.stringify({
-        ok: false, via: 'direct-dbus', stage: 'socket', reason: 'ENOENT',
-        inventory: { sockets: [], paths: { '/var/run/dbus/system_bus_socket': 'ENOENT' } }
-    }) };
-    const f = setup({ response });
-    const result = await f.ScreenOff.probeDisplayState();
-    assert.equal(f.requests.length, 1);
-    assert.equal(f.requests[0].method, 'GET');
-    assert.equal(f.requests[0].url, 'http://127.0.0.1:8123/screen-state-probe');
-    assert.match(f.logs[0], /ENOENT/);
-    assert.match(f.logs[0], /direct-dbus/);
-    assert.equal(result.stage, 'socket');
-});
-
-test('Lab display probe logs the direct D-Bus diagnostic response', async () => {
-    const body = JSON.stringify({ ok: false, via: 'direct-dbus', stage: 'socket', reason: 'ENOENT', inventory: { sockets: [] } });
-    const f = setup({ response: { status: 200, body } });
-    const result = await f.ScreenOff.probeDisplayState();
-    assert.equal(f.requests.length, 1);
-    assert.equal(f.requests[0].method, 'GET');
-    assert.equal(f.requests[0].url, 'http://127.0.0.1:8123/screen-state-probe');
-    assert.match(f.logs[0], /direct-dbus/);
-    assert.match(f.logs[0], /ENOENT/);
-    assert.equal(result.stage, 'socket');
-});
-
 test('screen-off is not exported as a Lab action', () => {
     const f = setup({ screenOff: false, response: ok });
     assert.equal(f.ScreenOff.actions, undefined);

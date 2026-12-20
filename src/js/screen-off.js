@@ -123,46 +123,6 @@
         });
     }
 
-    // One-shot read-only Lab diagnostic. The companion tries D-Bus directly and reports the
-    // exact sandbox stage; this does not call a screen-state setter or the Shard.
-    function probeDisplayState() {
-        var startedAt = Date.now();
-        function report(result) {
-            DevLog.log('Display-state probe (' + (Date.now() - startedAt) + ' ms): ' + JSON.stringify(result));
-            return result;
-        }
-        var starting = window.SystemInfo && SystemInfo.startService
-            ? SystemInfo.startService()
-            : Promise.resolve(null);
-        return Promise.resolve(starting).then(function (startError) {
-            return new Promise(function (resolve) {
-                var xhr;
-                try {
-                    xhr = new XMLHttpRequest();
-                    xhr.open('GET', ENDPOINT + '/screen-state-probe', true);
-                    xhr.timeout = 8000;
-                    xhr.onload = function () {
-                        var result;
-                        try { result = JSON.parse(xhr.responseText || ''); }
-                        catch (e) { result = { ok: false, reason: 'invalid-response', body: String(xhr.responseText || '').slice(0, 120) }; }
-                        if (xhr.status < 200 || xhr.status >= 300) {
-                            result = { ok: false, reason: 'local-http-' + xhr.status, response: result };
-                        }
-                        if (startError) result.serviceStart = String(startError);
-                        resolve(report(result));
-                    };
-                    xhr.onerror = function () { resolve(report({ ok: false, reason: 'local-service-unreachable', serviceStart: startError || null })); };
-                    xhr.ontimeout = function () { resolve(report({ ok: false, reason: 'local-service-timeout', serviceStart: startError || null })); };
-                    xhr.send();
-                } catch (e) {
-                    resolve(report({ ok: false, reason: 'local-request-error', detail: DevLog.errorText(e), serviceStart: startError || null }));
-                }
-            });
-        }, function (error) {
-            return report({ ok: false, reason: 'service-start-failed', detail: DevLog.errorText(error) });
-        });
-    }
-
     // Called by the saver when its screen goes black.
     // callback(reason) is optional, as for request(): reason is null when the screen is off.
     function onDark(callback) {
@@ -174,7 +134,6 @@
     }
 
     window.ScreenOff = {
-        probeDisplayState: probeDisplayState,
         enabled: enabled,
         request: request,
         onDark: onDark,
