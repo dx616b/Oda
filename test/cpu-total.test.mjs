@@ -153,6 +153,31 @@ test('local /system serves extended companion readings without loading Vetro mod
     assert.equal(vetroLoads, 0);
 });
 
+test('local screen-state diagnostic calls direct D-Bus probe without loading Vetro', async t => {
+    const probe = { ok: false, via: 'direct-dbus', stage: 'socket', reason: 'ENOENT', inventory: { sockets: [] } };
+    const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
+        .replace('var PORT = 8123;', 'var PORT = 0;');
+    const context = {
+        console,
+        __dirname: '/opt/usr/apps/test/res/wgt/service',
+        require(name) {
+            if (name === './display-state-probe.js') return { query: done => done(Object.assign({}, probe)) };
+            if (name === './vetro-memory.js' || name === './vetro-screen-off.js') {
+                throw new Error('direct display probe must not require Vetro');
+            }
+            if (name === './system-stats.js') return { createReader: () => ({ read: done => done({}) }) };
+            if (name === './cpu-total.js') return { createSampler: () => () => ({}) };
+            return require(name);
+        }
+    };
+    vm.runInNewContext(source, context);
+    await once(context.server, 'listening');
+    t.after(() => new Promise(resolve => { context.server.close(resolve); context.server.closeAllConnections(); }));
+    const response = await fetch(`http://127.0.0.1:${context.server.address().port}/screen-state-probe`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), Object.assign({ companion: context.__dirname }, probe));
+});
+
 test('local Vetro status route checks the Shard without switching off the screen', async t => {
     const statuses = [];
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
