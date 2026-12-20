@@ -16,9 +16,19 @@ const bg = [11, 18, 32];
 const fg = [245, 246, 248];
 const accent = [58, 123, 213];
 
-function inRing(x, y, cx, cy, rOut, rIn) {
-    const d = Math.hypot(x - cx, y - cy);
-    return d <= rOut && d >= rIn;
+function inCircle(x, y, cx, cy, r) {
+    const dx = x - cx;
+    const dy = y - cy;
+    return dx * dx + dy * dy <= r * r;
+}
+
+function inArch(x, y, radius) {
+    if (y < 248) {
+        const dx = x - 256;
+        const dy = y - 248;
+        return dx * dx + dy * dy <= radius * radius;
+    }
+    return y <= 382 && x >= 256 - radius && x < 256 + radius;
 }
 
 function inRoundRect(x, y, x0, y0, x1, y1, r) {
@@ -41,10 +51,15 @@ function inRoundRect(x, y, x0, y0, x1, y1, r) {
 }
 
 function pixel(x, y) {
-    // Soft blue underline
-    if (inRoundRect(x, y, 150, 392, 362, 412, 8)) return accent;
-    // Oda's open, welcoming ring.
-    if (inRing(x, y, 256, 248, 142, 82)) return fg;
+    // The open arch is a doorway; the contrasting opening keeps the mark legible at tile size.
+    if (inArch(x, y, 148)) {
+        if (!inArch(x, y, 92)) return fg;
+        if (inCircle(x, y, 256, 211, 20)) return [248, 203, 121];
+        if (inRoundRect(x, y, 187, 273, 325, 293, 7)) return [108, 183, 199];
+        return [22, 54, 72];
+    }
+    // A soft blue threshold grounds the doorway.
+    if (inRoundRect(x, y, 166, 395, 346, 414, 8)) return accent;
     return bg;
 }
 
