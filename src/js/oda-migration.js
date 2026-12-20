@@ -1,11 +1,9 @@
-/* One-time, encrypted Arn0+ → Oda settings transfer through TV-shared Documents storage. */
+/* One-time, same-TV Arn0+ → Oda settings transfer through shared Documents storage. */
 (function () {
     'use strict';
 
-    var FORMAT = 'oda-migration-encrypted';
     var PAYLOAD_FORMAT = 'arn0plus-settings';
     var VERSION = 1;
-    var KDF_ITERATIONS = 120000;
     var FILE_NAME = 'oda-migration.json';
     var MAX_CLEAR_BYTES = 48 * 1024 * 1024;
     var MAX_FILE_CHARS = 68 * 1024 * 1024;
@@ -36,15 +34,6 @@
         return result;
     }
 
-    function fromUtf8(bytes) {
-        if (window.TextDecoder) return new window.TextDecoder('utf-8').decode(bytes);
-        var binary = '';
-        for (var i = 0; i < bytes.length; i += 0x8000) {
-            binary += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
-        }
-        return decodeURIComponent(escape(binary));
-    }
-
     function toBase64(bytes) {
         var binary = '';
         for (var i = 0; i < bytes.length; i += 0x8000) {
@@ -58,82 +47,6 @@
         var bytes = new Uint8Array(binary.length);
         for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         return bytes;
-    }
-
-    function subtle() {
-        if (!window.crypto || !window.crypto.subtle || !window.crypto.getRandomValues) {
-            throw new Error('crypto-unavailable');
-        }
-        return window.crypto.subtle;
-    }
-
-    function deriveKey(passphrase, salt) {
-        var api = subtle();
-        return api.importKey('raw', utf8(passphrase), 'PBKDF2', false, ['deriveKey'])
-            .then(function (material) {
-                return api.deriveKey({
-                    name: 'PBKDF2',
-                    salt: salt,
-                    iterations: KDF_ITERATIONS,
-                    hash: 'SHA-256'
-                }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-            });
-    }
-
-    function encryptPayload(payload, passphrase) {
-        var api = subtle();
-        var salt = new Uint8Array(16);
-        var iv = new Uint8Array(12);
-        window.crypto.getRandomValues(salt);
-        window.crypto.getRandomValues(iv);
-        var clear = utf8(JSON.stringify(payload));
-        if (clear.length > MAX_CLEAR_BYTES) return Promise.reject(new Error('backup-too-large'));
-        return deriveKey(passphrase, salt).then(function (key) {
-            return api.encrypt({ name: 'AES-GCM', iv: iv }, key, clear);
-        }).then(function (ciphertext) {
-            return {
-                format: FORMAT,
-                version: VERSION,
-                kdf: 'PBKDF2-SHA-256',
-                iterations: KDF_ITERATIONS,
-                salt: toBase64(salt),
-                iv: toBase64(iv),
-                ciphertext: toBase64(new Uint8Array(ciphertext))
-            };
-        });
-    }
-
-    function decryptEnvelope(envelope, passphrase) {
-        if (!envelope || envelope.format !== FORMAT || envelope.version !== VERSION ||
-                envelope.kdf !== 'PBKDF2-SHA-256' || envelope.iterations !== KDF_ITERATIONS ||
-                typeof envelope.salt !== 'string' || typeof envelope.iv !== 'string' ||
-                typeof envelope.ciphertext !== 'string') {
-            return Promise.reject(new Error('backup-format'));
-        }
-        var api = subtle();
-        var salt;
-        var iv;
-        var ciphertext;
-        try {
-            salt = fromBase64(envelope.salt);
-            iv = fromBase64(envelope.iv);
-            ciphertext = fromBase64(envelope.ciphertext);
-        } catch (e) {
-            return Promise.reject(new Error('backup-format'));
-        }
-        if (salt.length !== 16 || iv.length !== 12 || ciphertext.length > MAX_CLEAR_BYTES + 32) {
-            return Promise.reject(new Error('backup-format'));
-        }
-        return deriveKey(passphrase, salt).then(function (key) {
-            return api.decrypt({ name: 'AES-GCM', iv: iv }, key, ciphertext);
-        }, function () {
-            throw new Error('backup-unlock-failed');
-        }).then(function (clear) {
-            try { return JSON.parse(fromUtf8(new Uint8Array(clear))); }
-            catch (e) { throw new Error('backup-format'); }
-        }, function () {
-            throw new Error('backup-unlock-failed');
-        });
     }
 
     function validatePayload(payload) {
@@ -284,8 +197,7 @@
         } catch (e) {
             return Promise.reject(new Error('backup-format'));
         }
-        var previousPinsPromise = Wallpaper.exportPinBlobs();
-        return previousPinsPromise.then(function (previousPins) {
+        return Wallpaper.exportPinBlobs().then(function (previousPins) {
             var previousLocal = {};
             CONFIG_KEYS.forEach(function (key) { previousLocal[key] = localStorage.getItem(key); });
             return Wallpaper.replacePinBlobs(pinBlobs).then(function () {
@@ -308,13 +220,11 @@
 
     function friendlyMessage(err) {
         var code = err && err.message;
-        if (code === 'crypto-unavailable') return 'This TV does not support encrypted migration backups.';
         if (code === 'backup-not-found') return 'No Oda migration file found in TV Documents.';
         if (code === 'shared-storage-unavailable') return 'TV-shared Documents is unavailable; keep Arn0+ installed and contact support.';
         if (code === 'backup-too-large') return 'Backup is too large. Remove some saved pins, then try again.';
         if (code === 'no-settings') return 'No saved Arn0+ settings were found.';
         if (code === 'backup-format') return 'This migration backup is invalid or unsupported.';
-        if (code === 'backup-unlock-failed') return 'Could not unlock the backup. Check the passphrase and keep Arn0+ installed.';
         if (code === 'pins-unavailable') return 'Saved photos could not be read or restored.';
         return 'Migration failed. Keep Arn0+ installed and try again.';
     }
@@ -323,17 +233,9 @@
         if (window.UI && UI.toast) UI.toast(friendlyMessage(err));
     }
 
-    function askPassphrase(title, callback) {
-        if (!window.SettingsCore || typeof SettingsCore.rename !== 'function') {
-            toastError(new Error('keyboard-unavailable'));
-            return;
-        }
-        SettingsCore.rename('', callback, { title: title, password: true, maxLength: 64 });
-    }
-
     function withBusy(promise, success) {
-        return UI.busy(promise).then(function () {
-            UI.toast(success);
+        return UI.busy(promise).then(function (value) {
+            UI.toast(typeof success === 'function' ? success(value) : success);
             return true;
         }, function (err) {
             toastError(err);
@@ -343,30 +245,16 @@
 
     function exportForOda() {
         if (!window.UI || !UI.menu) return;
-        UI.menu('Prepare Oda migration?', [
+        UI.menu('Create Oda migration backup?', [
             { label: 'Cancel', kind: 'action', current: true },
             {
-                label: 'Create encrypted backup', kind: 'action', run: function () {
-                    askPassphrase('Set a backup passphrase', function (passphrase) {
-                        if (passphrase.length < 8) {
-                            UI.toast('Use at least 8 characters for the passphrase');
-                            return;
-                        }
-                        askPassphrase('Confirm backup passphrase', function (confirmation) {
-                            if (confirmation !== passphrase) {
-                                UI.toast('Passphrases did not match');
-                                return;
-                            }
-                            withBusy(collectPayload().then(function (payload) {
-                                return encryptPayload(payload, passphrase);
-                            }).then(function (envelope) {
-                                return writeDocument(JSON.stringify(envelope));
-                            }), 'Encrypted Oda backup saved to TV Documents. Keep Arn0+ until Oda confirms import.');
-                        });
-                    });
+                label: 'Create unencrypted backup', kind: 'danger', run: function () {
+                    withBusy(collectPayload().then(function (payload) {
+                        return writeDocument(JSON.stringify(payload));
+                    }), 'Backup saved to TV Documents. It is unencrypted; keep it on this TV and import it into Oda now.');
                 }
             }
-        ], { detail: 'Includes your saved settings, provider credentials and pinned photos. You will need this passphrase in Oda.' });
+        ], { detail: 'This temporary file includes saved passwords, API keys and pinned photos in plain text. Apps with shared-storage access may read it.' });
     }
 
     function importFromArn0() {
@@ -377,39 +265,46 @@
                 label: 'Find backup in Documents', kind: 'action', run: function () {
                     readDocument().then(function (text) {
                         if (text.length > MAX_FILE_CHARS) throw new Error('backup-too-large');
-                        var envelope;
-                        try { envelope = JSON.parse(text); } catch (e) { throw new Error('backup-format'); }
-                        askPassphrase('Enter backup passphrase', function (passphrase) {
-                            withBusy(decryptEnvelope(envelope, passphrase).then(function (payload) {
-                                return applyPayload(payload);
-                            }), 'Import complete. Restarting Oda; verify it before removing Arn0+.').then(function (ok) {
-                                if (ok) setTimeout(function () { location.reload(); }, 1200);
-                            });
-                        });
+                        var payload;
+                        try { payload = validatePayload(JSON.parse(text)); } catch (e) { throw new Error('backup-format'); }
+                        UI.menu('Import unencrypted backup?', [
+                            { label: 'Cancel', kind: 'action', current: true },
+                            {
+                                label: 'Import settings', kind: 'danger', run: function () {
+                                    withBusy(applyPayload(payload).then(function () {
+                                        return removeDocument().then(function () { return true; }, function () { return false; });
+                                    }), function (deleted) {
+                                        return deleted
+                                            ? 'Imported and removed the temporary backup. Restarting Oda; verify it before removing Arn0+.'
+                                            : 'Imported, but could not delete the backup. Remove it manually after verifying Oda.';
+                                    }).then(function (ok) {
+                                        if (ok) setTimeout(function () { location.reload(); }, 1200);
+                                    });
+                                }
+                            }
+                        ], { detail: 'This file contains saved credentials. Import is local to this TV; it is deleted after a successful import.' });
                     }).catch(toastError);
                 }
             }
-        ], { detail: 'This replaces Oda settings with the Arn0+ backup. Keep Arn0+ installed until you verify everything.' });
+        ], { detail: 'Choose this after Arn0+ has created the temporary Oda migration file.' });
     }
 
-    window.OdaMigrationCrypto = {
-        encrypt: encryptPayload,
-        decrypt: decryptEnvelope,
-        validate: validatePayload,
-        configKeys: CONFIG_KEYS.slice()
-    };
     function deleteBackup() {
         if (!window.UI || !UI.menu) return;
         UI.menu('Delete Oda migration backup?', [
             { label: 'Cancel', kind: 'action', current: true },
             {
                 label: 'Delete backup', kind: 'danger', run: function () {
-                    withBusy(removeDocument(), 'Encrypted migration backup deleted.');
+                    withBusy(removeDocument(), 'Migration backup deleted.');
                 }
             }
         ], { detail: 'Only delete this after confirming Oda has imported your setup.' });
     }
 
+    window.OdaMigrationFormat = {
+        validate: validatePayload,
+        configKeys: CONFIG_KEYS.slice()
+    };
     window.OdaMigration = {
         exportForOda: exportForOda,
         importFromArn0: importFromArn0,

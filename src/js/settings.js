@@ -250,8 +250,8 @@
         'TV Settings': 'Open Samsung TV Settings.',
         'Samsung Home': 'Open Samsung Smart Hub.',
         'Refresh app list': 'Rescan installed apps.',
-        'Import Arn0+ setup': 'Restore settings and saved photos from an encrypted Arn0+ backup.',
-        'Delete Oda migration backup': 'Remove the encrypted transfer file after verifying Oda.',
+        'Import Arn0+ setup': 'Restore settings and saved photos from the temporary Arn0+ backup.',
+        'Delete Oda migration backup': 'Remove the temporary transfer file after verifying Oda.',
         'Export settings': 'Send settings to the developer log.',
         'Lab': 'Run diagnostics and view logs.',
         'Reset all settings': 'Restore defaults; this cannot be undone.'
