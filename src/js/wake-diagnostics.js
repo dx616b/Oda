@@ -203,8 +203,8 @@
         log('key-resume photo test ended', { reason: reason || 'manual' });
     }
 
-    function armPhotoResumeTest() {
-        if (photoResumeTest) { log('key-resume photo test already armed'); return; }
+    function togglePhotoResumeTest() {
+        if (photoResumeTest) { finishPhotoResumeTest('manual-stop'); return; }
         if (!active) start();
         photoResumeTest = true;
         photoHoldLogged = false;
@@ -309,7 +309,7 @@
         actions: function () {
             return [
                 { label: 'Start/stop wake + display diagnostics (30 min)', run: start },
-                { label: 'Arm key-resume photo test (30 min)', run: armPhotoResumeTest }
+                { label: 'Arm/disarm key-resume photo test (30 min)', run: togglePhotoResumeTest }
             ];
         },
         pausePhotosWhileOff: pausePhotosWhileOff,

@@ -104,10 +104,9 @@ test('Lab wake diagnostics logs key, visibility, page lifecycle, DISPLAY brightn
 test('key-resume test holds photo changes while screenIsOff, then releases and forces an immediate advance on a received key', () => {
     const f = setup();
     const action = f.ctx.window.WakeDiagnostics.actions()[1];
-    assert.match(action.label, /arm key-resume photo test/i);
+    assert.match(action.label, /key-resume photo test/i);
     action.run();
-    action.run();
-    assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(true), true, 're-selecting cannot cancel the armed test');
+    assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(true), true);
     assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(false), false);
     assert.equal(f.ctx.window.WakeDiagnostics.onScreenOffKey(10009), true);
     assert.equal(f.ctx.window.WakeDiagnostics.pausePhotosWhileOff(true), false);
