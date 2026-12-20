@@ -23,9 +23,12 @@ function setup(tizen, timers = {}) {
 test('platform probes register API and shared-storage actions without running at startup', () => {
     const f = setup();
     const actions = f.ctx.PlatformProbe.actions();
-    assert.equal(actions.length, 2);
+    assert.equal(actions.length, 5);
     assert.equal(actions[0].label, 'Platform probe: what APIs this TV exposes');
     assert.equal(actions[1].label, 'Test shared Documents read/write');
+    assert.equal(actions[2].label, 'Test shared Downloads read/write');
+    assert.equal(actions[3].label, 'Test private storage write (control)');
+    assert.equal(actions[4].label, 'Test private temp storage (control)');
     assert.equal(f.logs.length, 0);
     assert.equal(f.busy(), 0);
     assert.doesNotMatch(source, /function tryScreenOff|power\.turnScreenOff\(/);
@@ -73,7 +76,7 @@ test('shared Documents probe creates, reads, and removes only a temporary marker
     await f.ctx.PlatformProbe.actions()[1].run();
     assert.equal(contents, 'arn0-oda-storage-probe');
     assert.equal(deleted, true);
-    assert.ok(f.logs.some(line => line.includes('Shared Documents read/write probe: PASS')));
+    assert.ok(f.logs.some(line => line.includes('documents read/write probe: PASS')));
     assert.equal(f.busy(), 0);
 });
 
@@ -93,7 +96,7 @@ test('shared Documents probe times out a native call and releases the Lab busy s
     let timers = 0;
     const f = setup(tizen, { setTimeout(callback) { timers++; if (timers === 2) callback(); return timers; }, clearTimeout() {} });
     await f.ctx.PlatformProbe.actions()[1].run();
-    assert.ok(f.logs.some(line => line.includes('create temporary file: starting')));
+    assert.ok(f.logs.some(line => line.includes('create temporary file (documents): starting')));
     assert.ok(f.logs.some(line => line.includes('timed out after 15 seconds')));
     assert.equal(f.busy(), 0);
 });
@@ -101,8 +104,8 @@ test('shared Documents probe times out a native call and releases the Lab busy s
 test('local experimental module adds its action separately; render module stays idle until selected', () => {
     const f = setup();
     vm.runInContext(experimental, f.ctx);
-    assert.equal(f.ctx.PlatformProbe.actions().length, 3);
-    assert.match(f.ctx.PlatformProbe.actions()[2].label, /screen off/);
+    assert.equal(f.ctx.PlatformProbe.actions().length, 6);
+    assert.match(f.ctx.PlatformProbe.actions()[5].label, /screen off/);
     vm.runInContext(render, f.ctx);
     assert.ok(f.ctx.RenderProbe.actions().some(action => action.label.includes('environment and CSS support')));
     assert.equal(f.logs.length, 0);

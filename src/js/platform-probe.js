@@ -163,25 +163,30 @@
         });
     }
 
-    function probeSharedDocuments() {
-        var name = 'oda-migration-probe-' + Date.now() + '.tmp';
+    function probeFileLocation(location) {
+        var name = 'oda-migration-probe-' + location.replace(/[^a-z0-9-]/gi, '-') + '-' + Date.now() + '.tmp';
         var marker = 'arn0-oda-storage-probe';
         var file = null;
-        log('--- shared Documents read/write probe start ---');
+        log('--- ' + location + ' read/write probe start ---');
         UI.busyShow();
-        var result = filesystemCall('resolve documents (rw)', function (ok, fail) {
+        var result = filesystemCall('resolve ' + location + ' (rw)', function (ok, fail) {
             if (!window.tizen || !tizen.filesystem || !tizen.filesystem.resolve) {
                 fail(new Error('Tizen filesystem API unavailable'));
                 return;
             }
-            tizen.filesystem.resolve('documents', ok, fail, 'rw');
+            tizen.filesystem.resolve(location, ok, fail, 'rw');
         }).then(function (directory) {
-            return filesystemCall('create temporary file', function (ok, fail) {
+            return filesystemCall('create temporary file (' + location + ')', function (ok, fail) {
                 directory.createFile(name, ok, fail);
+            }).catch(function (error) {
+                log('  createFile did not complete; checking whether the file exists: ' + errText(error));
+                return filesystemCall('resolve created file (' + location + ')', function (ok, fail) {
+                    directory.resolve(name, ok, fail);
+                });
             });
         }).then(function (created) {
             file = created;
-            return filesystemCall('write temporary file', function (ok, fail) {
+            return filesystemCall('write temporary file (' + location + ')', function (ok, fail) {
                 file.openStream('w', function (stream) {
                     try {
                         stream.write(marker);
@@ -194,31 +199,31 @@
                 }, fail, 'UTF-8');
             });
         }).then(function () {
-            return filesystemCall('read temporary file', function (ok, fail) {
+            return filesystemCall('read temporary file (' + location + ')', function (ok, fail) {
                 file.readAsText(ok, fail, 'UTF-8');
             });
         }).then(function (text) {
             if (text !== marker) throw new Error('readback did not match');
             log('  readback: verified');
-            return filesystemCall('delete temporary file', function (ok, fail) {
+            return filesystemCall('delete temporary file (' + location + ')', function (ok, fail) {
                 file.deleteFile(ok, fail);
             });
         }).then(function () {
             file = null;
-            log('Shared Documents read/write probe: PASS; temporary file deleted');
-            UI.toast('Shared Documents works — see Lab log');
+            log(location + ' read/write probe: PASS; temporary file deleted');
+            UI.toast(location + ' read/write works — see Lab log');
         }).catch(function (error) {
-            log('Shared Documents read/write probe: FAILED ' + errText(error));
+            log(location + ' read/write probe: FAILED ' + errText(error));
             if (!file) {
-                UI.toast('Shared Documents test failed — see Lab log');
+                UI.toast(location + ' test failed — see Lab log');
                 return;
             }
-            return filesystemCall('cleanup temporary file', function (ok, fail) {
+            return filesystemCall('cleanup temporary file (' + location + ')', function (ok, fail) {
                 file.deleteFile(ok, fail);
             }).catch(function (cleanupError) {
                 log('  cleanup also failed: ' + errText(cleanupError));
             }).then(function () {
-                UI.toast('Shared Documents test failed — see Lab log');
+                UI.toast(location + ' test failed — see Lab log');
             });
         }).then(function () {
             UI.busyHide();
@@ -243,7 +248,10 @@
         actions: function () {
             return [
                 { label: 'Platform probe: what APIs this TV exposes', run: probeApis },
-                { label: 'Test shared Documents read/write', run: probeSharedDocuments }
+                { label: 'Test shared Documents read/write', run: function () { return probeFileLocation('documents'); } },
+                { label: 'Test shared Downloads read/write', run: function () { return probeFileLocation('downloads'); } },
+                { label: 'Test private storage write (control)', run: function () { return probeFileLocation('wgt-private'); } },
+                { label: 'Test private temp storage (control)', run: function () { return probeFileLocation('wgt-private-tmp'); } }
             ];
         }
     };

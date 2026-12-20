@@ -101,9 +101,45 @@
 
     function resolveOrCreate(dir, name) {
         return new Promise(function (resolve, reject) {
-            dir.resolve(name, resolve, function () {
-                dir.createFile(name, resolve, function () { reject(fileError()); });
-            });
+            var settled = false;
+            var verificationStarted = false;
+            var timer = null;
+            function finish(callback, value) {
+                if (settled) return;
+                settled = true;
+                if (timer !== null) clearTimeout(timer);
+                callback(value);
+            }
+            function found(file) { finish(resolve, file); }
+            function failed(error) { finish(reject, error || fileError()); }
+            function verifyCreatedFile() {
+                if (settled || verificationStarted) return;
+                verificationStarted = true;
+                if (timer !== null) clearTimeout(timer);
+                timer = setTimeout(function () {
+                    failed(new Error('shared-storage-create-failed'));
+                }, 5000);
+                try {
+                    dir.resolve(name, found, failed);
+                } catch (e) {
+                    failed(e);
+                }
+            }
+            function createFile() {
+                try {
+                    dir.createFile(name, found, verifyCreatedFile);
+                } catch (e) {
+                    verifyCreatedFile();
+                }
+                if (!settled && !verificationStarted) {
+                    timer = setTimeout(verifyCreatedFile, 5000);
+                }
+            }
+            try {
+                dir.resolve(name, found, createFile);
+            } catch (e) {
+                createFile();
+            }
         });
     }
 
@@ -240,6 +276,7 @@
         var code = err && err.message;
         if (code === 'backup-not-found') return 'No Oda migration file found in TV Documents.';
         if (code === 'shared-storage-unavailable') return 'TV-shared Documents is unavailable; keep Arn0+ installed and contact support.';
+        if (code === 'shared-storage-create-failed') return 'The TV created no migration file in shared Documents; keep Arn0+ installed and contact support.';
         if (code === 'backup-too-large') return 'Backup is too large. Remove some saved pins, then try again.';
         if (code === 'no-settings') return 'No saved Arn0+ settings were found.';
         if (code === 'settings-save-failed') return 'Arn0+ could not save its current settings. Keep the app installed and retry.';
