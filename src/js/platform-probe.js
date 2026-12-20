@@ -1,6 +1,7 @@
 /*
- * Read-only Lab diagnostics, included in all builds: reports the platform APIs exposed by this TV.
- * State-changing power experiments live separately in platform-probe-experimental.js (local only).
+ * Lab diagnostics, included in all builds: reports exposed APIs and tests shared Documents access.
+ * The storage check creates, reads, and deletes one temporary marker file; power experiments live
+ * separately in platform-probe-experimental.js (local only).
  *
  * It enumerates rather than assuming. Samsung's web API surface is split between the standard
  * `tizen.*` namespace and Samsung's own `webapis.*`, the documentation covers several firmware
@@ -134,6 +135,85 @@
         log('--- platform probe end ---');
     }
 
+    function filesystemCall(stage, invoke) {
+        return new Promise(function (resolve, reject) {
+            function failed(error) {
+                reject(new Error(stage + ': ' + errText(error)));
+            }
+            try {
+                invoke(function (value) {
+                    log('  ' + stage + ': ok');
+                    resolve(value);
+                }, failed);
+            } catch (error) {
+                failed(error);
+            }
+        });
+    }
+
+    function probeSharedDocuments() {
+        var name = 'oda-migration-probe-' + Date.now() + '.tmp';
+        var marker = 'arn0-oda-storage-probe';
+        var file = null;
+        log('--- shared Documents read/write probe start ---');
+        UI.busyShow();
+        var result = filesystemCall('resolve documents (rw)', function (ok, fail) {
+            if (!window.tizen || !tizen.filesystem || !tizen.filesystem.resolve) {
+                fail(new Error('Tizen filesystem API unavailable'));
+                return;
+            }
+            tizen.filesystem.resolve('documents', ok, fail, 'rw');
+        }).then(function (directory) {
+            return filesystemCall('create temporary file', function (ok, fail) {
+                directory.createFile(name, ok, fail);
+            });
+        }).then(function (created) {
+            file = created;
+            return filesystemCall('write temporary file', function (ok, fail) {
+                file.openStream('w', function (stream) {
+                    try {
+                        stream.write(marker);
+                        stream.close();
+                        ok();
+                    } catch (error) {
+                        try { stream.close(); } catch (ignore) { /* closed */ }
+                        fail(error);
+                    }
+                }, fail, 'UTF-8');
+            });
+        }).then(function () {
+            return filesystemCall('read temporary file', function (ok, fail) {
+                file.readAsText(ok, fail, 'UTF-8');
+            });
+        }).then(function (text) {
+            if (text !== marker) throw new Error('readback did not match');
+            log('  readback: verified');
+            return filesystemCall('delete temporary file', function (ok, fail) {
+                file.deleteFile(ok, fail);
+            });
+        }).then(function () {
+            file = null;
+            log('Shared Documents read/write probe: PASS; temporary file deleted');
+            UI.toast('Shared Documents works — see Lab log');
+        }).catch(function (error) {
+            log('Shared Documents read/write probe: FAILED ' + errText(error));
+            if (!file) {
+                UI.toast('Shared Documents test failed — see Lab log');
+                return;
+            }
+            return filesystemCall('cleanup temporary file', function (ok, fail) {
+                file.deleteFile(ok, fail);
+            }).catch(function (cleanupError) {
+                log('  cleanup also failed: ' + errText(cleanupError));
+            }).then(function () {
+                UI.toast('Shared Documents test failed — see Lab log');
+            });
+        }).then(function () {
+            UI.busyHide();
+        });
+        return result;
+    }
+
     function probeApis() {
         UI.busyShow();
         try {
@@ -150,7 +230,8 @@
     window.PlatformProbe = {
         actions: function () {
             return [
-                { label: 'Platform probe: what APIs this TV exposes', run: probeApis }
+                { label: 'Platform probe: what APIs this TV exposes', run: probeApis },
+                { label: 'Test shared Documents read/write', run: probeSharedDocuments }
             ];
         }
     };

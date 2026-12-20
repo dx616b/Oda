@@ -19,11 +19,12 @@ function setup(tizen) {
     return { ctx, logs, toasts, busy: () => busy };
 }
 
-test('standard platform probe registers only a read-only action and never runs at startup', () => {
+test('platform probes register API and shared-storage actions without running at startup', () => {
     const f = setup();
     const actions = f.ctx.PlatformProbe.actions();
-    assert.equal(actions.length, 1);
+    assert.equal(actions.length, 2);
     assert.equal(actions[0].label, 'Platform probe: what APIs this TV exposes');
+    assert.equal(actions[1].label, 'Test shared Documents read/write');
     assert.equal(f.logs.length, 0);
     assert.equal(f.busy(), 0);
     assert.doesNotMatch(source, /function tryScreenOff|power\.turnScreenOff\(/);
@@ -50,11 +51,47 @@ test('a throwing native API getter cannot leave the busy indicator stuck', () =>
     assert.match(f.toasts[0], /incomplete/);
 });
 
+test('shared Documents probe creates, reads, and removes only a temporary marker file', async () => {
+    let contents = '';
+    let deleted = false;
+    const file = {
+        openStream(mode, success) {
+            assert.equal(mode, 'w');
+            success({ write(value) { contents = value; }, close() {} });
+        },
+        readAsText(success) { success(contents); },
+        deleteFile(success) { deleted = true; success(); }
+    };
+    const directory = { createFile(name, success) { assert.match(name, /^oda-migration-probe-/); success(file); } };
+    const tizen = { filesystem: { resolve(location, success, failure, mode) {
+        assert.equal(location, 'documents');
+        assert.equal(mode, 'rw');
+        success(directory);
+    } } };
+    const f = setup(tizen);
+    await f.ctx.PlatformProbe.actions()[1].run();
+    assert.equal(contents, 'arn0-oda-storage-probe');
+    assert.equal(deleted, true);
+    assert.ok(f.logs.some(line => line.includes('Shared Documents read/write probe: PASS')));
+    assert.equal(f.busy(), 0);
+});
+
+test('shared Documents probe logs the native resolve error for Lab diagnosis', async () => {
+    const tizen = { filesystem: { resolve(location, success, failure) {
+        failure({ name: 'NotFoundError', message: 'PlatformError' });
+    } } };
+    const f = setup(tizen);
+    await f.ctx.PlatformProbe.actions()[1].run();
+    assert.ok(f.logs.some(line => line.includes('resolve documents (rw): NotFoundError: PlatformError')));
+    assert.equal(f.busy(), 0);
+    assert.match(f.toasts[0], /see Lab log/);
+});
+
 test('local experimental module adds its action separately; render module stays idle until selected', () => {
     const f = setup();
     vm.runInContext(experimental, f.ctx);
-    assert.equal(f.ctx.PlatformProbe.actions().length, 2);
-    assert.match(f.ctx.PlatformProbe.actions()[1].label, /screen off/);
+    assert.equal(f.ctx.PlatformProbe.actions().length, 3);
+    assert.match(f.ctx.PlatformProbe.actions()[2].label, /screen off/);
     vm.runInContext(render, f.ctx);
     assert.ok(f.ctx.RenderProbe.actions().some(action => action.label.includes('environment and CSS support')));
     assert.equal(f.logs.length, 0);
