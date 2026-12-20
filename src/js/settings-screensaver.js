@@ -18,7 +18,7 @@
         chromeHide: 'Hides caption, music and hints. A key brings the text back.',
         clock: 'Fade: fades out after the text. Keep showing: stays until the screen goes dark.',
         keepAwake: 'For OLED TVs whose own saver interrupts this one.',
-        screenOff: 'Requires Vetro integration and the Arn0+ Shard. Check Settings → System → Vetro integration if On is unavailable. Any remote button wakes the screen.',
+        screenOff: 'Requires Vetro integration and the Oda Shard. Check Settings → System → Vetro integration if On is unavailable. Any remote button wakes the screen.',
         pan: 'Slow move across the photo so stills do not burn in. The clock drifts too.',
         panSpeed: 'How fast each drift pass runs, independent of Photo every.',
         blur: 'Soft side fill for tall photos. Off shows plain bars instead.'
@@ -113,7 +113,7 @@
         var vetro = Prefs.get().vetro || {};
         if (vetro.enabled !== true) return 'Vetro integration is Off. Enable it in Settings → System → Vetro integration first.';
         if (!window.SettingsVetro || !SettingsVetro.screenOffAvailable || !SettingsVetro.screenOffAvailable()) {
-            return 'Vetro or the Arn0+ Shard is not connected; Screen off On is unavailable until it connects.';
+            return 'Vetro or the Oda Shard is not connected; Screen off On is unavailable until it connects.';
         }
         return SS_NOTES.screenOff;
     }

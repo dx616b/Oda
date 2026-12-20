@@ -1,4 +1,4 @@
-# Arn0+
+# Oda
 
 ## One launcher, many ways to make the TV yours
 
@@ -20,7 +20,7 @@ playing, or pare Home back to the shortcuts you use every day.
 - **An OLED-conscious screensaver:** photos pan or zoom while the clock drifts independently,
   alongside captions, weather, and music. The optional **Keep TV screen saver away** workaround
   was confirmed on one Samsung S90H ([details](docs/oled-screensaver.md)); results may vary by model.
-- **Screen off, sound on:** after the screensaver fades to black, Vetro and the Arn0+ Shard can turn
+- **Screen off, sound on:** after the screensaver fades to black, Vetro and the Oda Shard can turn
   off the panel while music continues. This optional feature requires the Shard's root `exec`
   permission in Vetro.
 
@@ -39,40 +39,36 @@ playing, or pare Home back to the shortcuts you use every day.
 *Desktop-preview captures at 1920×1080; device stats, installed apps, HDMI inputs, and weather are mock data.*
 
 > [!WARNING]
-> **Arn0+ is under active development.** Features and settings, including the optional companion
+> **Oda is under active development.** Features and settings, including the optional companion
 > service and Vetro Shard, can change between releases. If something doesn't work, feel free to
-> [open an issue](https://github.com/dx616b/arn0-tv/issues/new) or ask on [Discord](https://discord.gg/qvBjXkKDb6).
+> [open an issue](https://github.com/dx616b/Oda/issues/new) or ask in the community [Discord](https://discord.gg/qvBjXkKDb6).
 
-To use Arn0+ as the TV Home button, use Vetro; see [docs/setup-tv.md](docs/setup-tv.md).
+To use Oda as the TV Home button, use Vetro; see [docs/setup-tv.md](docs/setup-tv.md).
 
 ## Community & support
 
-Join the **[Arn0+ Launcher Discord](https://discord.gg/qvBjXkKDb6)** for help, discussion, and test-build feedback.
-Create a post in **#support** with your TV model, Tizen version, Arn0+ version, and installation method.
+Join the **[community Discord](https://discord.gg/qvBjXkKDb6)** for help, discussion, and test-build feedback.
+Create a post in **#support** with your TV model, Tizen version, Oda version, and installation method.
 Remove passwords, tokens, API keys, and private links from logs and screenshots before sharing.
 
-Confirmed bugs and feature requests are tracked in [GitHub Issues](https://github.com/dx616b/arn0-tv/issues).
+Confirmed bugs and feature requests are tracked in [GitHub Issues](https://github.com/dx616b/Oda/issues).
 
-Arn0+ is a community-driven fork of [NelsonEU's Arn0 TV](https://github.com/NelsonEU/arn0-tv). There is always more to build: ideas, reproducible bug reports, hardware testing, and pull requests are welcome.
+Oda is community-maintained. Ideas, reproducible bug reports, hardware testing, and pull requests are welcome.
 
 ## Install on a TV
 
-### Apps2Samsung catalog (recommended)
+### Apps2Samsung catalog (planned)
 
-1. Install [Apps2Samsung](https://apps2samsung.com/) on your phone or computer
-   ([GitHub](https://github.com/Apps2Samsung/Apps2Samsung))
-2. Put the TV in **Developer Mode** and connect on the same network
-3. In Apps2Samsung, open the catalog and install **Arn0+**
-   (also listed in the [community packages](https://github.com/Apps2Samsung/tizen-community-packages) bundle)
-
-Open **Arn0+** from the Samsung app list. No manual `.wgt` download needed for normal installs.
+The Oda catalog listing is being prepared. Until it is available, install the `.wgt` manually using
+Apps2Samsung → **Custom WGT**. The listing will be added to the
+[community packages](https://github.com/Apps2Samsung/tizen-community-packages) catalog.
 
 Optional: use [Vetro](https://github.com/andrearicci93/vetro) so the Home button opens this launcher. This is the only supported way to remap Home.
 Setup and recovery notes: [docs/setup-tv.md](docs/setup-tv.md).
 
 ### Manual `.wgt` (updates / offline)
 
-1. Download the latest **[release `.wgt`](https://github.com/dx616b/arn0-tv/releases/latest)**
+1. Download the latest **[release `.wgt`](https://github.com/dx616b/Oda/releases/latest)**
 2. Apps2Samsung → **Custom WGT** (signs on install)
 
 ## Navigate the launcher
@@ -87,11 +83,11 @@ Use the TV remote; the on-screen hints show the available actions.
 
 ### Guided tour
 
-The first launch after installing or updating asks "Take a quick tour?" once. If you say yes, a short interactive tour follows: you move around, hold **▲** for Settings, change a setting, rearrange a tile, add an app and a Quick pick, pick music and a background, and preview the screen saver. Each step completes when you actually do it. Hold **Back** for a second at any point to skip a step or end the tour. Replay it from **Settings → How Arn0+ works → Start guided tour**. Steps change real settings, since you make the changes yourself (for example, choosing Quick picks as the lower shelf), and nothing is undone afterwards. When a step starts from Home and you are still somewhere else, the tour first asks you to go back.
+The first launch after installing or updating asks "Take a quick tour?" once. If you say yes, a short interactive tour follows: you move around, hold **▲** for Settings, change a setting, rearrange a tile, add an app and a Quick pick, pick music and a background, and preview the screen saver. Each step completes when you actually do it. Hold **Back** for a second at any point to skip a step or end the tour. Replay it from **Settings → How Oda works → Start guided tour**. Steps change real settings, since you make the changes yourself (for example, choosing Quick picks as the lower shelf), and nothing is undone afterwards. When a step starts from Home and you are still somewhere else, the tour first asks you to go back.
 
 ## Configure on the TV
 
-Open **Settings** by holding **▲** on Home. It’s one scrollable list; **How Arn0+ works** is the first row.
+Open **Settings** by holding **▲** on Home. It’s one scrollable list; **How Oda works** is the first row.
 
 | Group | Settings |
 | --- | --- |
@@ -103,30 +99,30 @@ Open **Settings** by holding **▲** on Home. It’s one scrollable list; **How 
 
 Settings open directly from the list. **Top Home layout** reorders Clock and Weather and controls visibility for Clock, Weather, Music, and Resource usage. **Background** holds wallpaper and Live-source options.
 
-Vetro is optional, and is the only supported way to remap the TV's Home button. Arn0+ and the OLED workaround do not need Vetro or root.
+Vetro is optional, and is the only supported way to remap the TV's Home button. Oda and the OLED workaround do not need Vetro or root.
 
 ### Optional Vetro screen-off
 
-Arn0+ includes a companion service for local CPU metrics and communication between Arn0+ and its
-**Arn0+ Vetro Shard**. Manage Vetro centrally at **Settings → System → Vetro integration**: enable it,
+Oda includes a companion service for local CPU metrics and communication between Oda and its
+**Oda Vetro Shard**. Manage Vetro centrally at **Settings → System → Vetro integration**: enable it,
 set the port, and run the end-to-end screen-off test there. Screen-off and Vetro-backed app rankings
 remain separate, opt-in features; core resource readings and the normal black screensaver work without Vetro.
-Vetro app rankings do not require the Arn0+ Shard.
+Vetro app rankings do not require the Oda Shard.
 
-Install and enable the Shard in Vetro either from **Shards → Library** (search for **Arn0+**) or
+Install and enable the Shard in Vetro either from **Shards → Library** (search for **Oda**) or
 manually:
 
-1. Download `arn0-*.vplugin` from the [latest Arn0+ release](https://github.com/dx616b/arn0-tv/releases/latest).
+1. Download `oda-*.vplugin` from the [latest Oda release](https://github.com/dx616b/Oda/releases/latest).
 2. In Vetro, use **Developer mode → Install from file**, select the downloaded plugin, then enable
-   **Arn0+** under **Shards** and allow its `exec` permission.
-3. In Arn0+, open **Settings → System → Vetro integration**, switch Vetro **On**, set **Port** if
+   **Oda** under **Shards** and allow its `exec` permission.
+3. In Oda, open **Settings → System → Vetro integration**, switch Vetro **On**, set **Port** if
    needed, and run the end-to-end Test. It turns off the panel; press any remote button to wake it.
 4. Open **Settings → Screen saver** and set **Screen off → On**. This per-feature switch is only
-   available while Vetro and the Arn0+ Shard are connected.
+   available while Vetro and the Oda Shard are connected.
 
 Screen-off has been tested on a Samsung TV running Tizen 9.0, firmware `T-PTMLDDEUC-0090`
 (ARMv7, kernel 5.4). Other TV models and firmware are unverified. If it works or fails for you,
-please [open an issue](https://github.com/dx616b/arn0-tv/issues) with your TV model, Tizen/firmware
+please [open an issue](https://github.com/dx616b/Oda/issues) with your TV model, Tizen/firmware
 version, Vetro version, and what happened; that feedback helps us support more devices. See the
 [screen-off notes](docs/screen-off.md) for details and troubleshooting.
 
@@ -147,7 +143,7 @@ Set **Lower shelf** to **Quick picks** in Settings, then choose **Quick picks �
 
 The shortcut picker stays open when a category is empty or fails to load, and after adding a shortcut, so you can continue choosing. **◀** returns to the parent menu; **Back** closes the picker. Empty USB lists show a message without dropping you back to Home.
 
-Manage consoles at **Settings → Home & Appearance → Consoles**; **OK** opens options and holding **OK** reorders. Guide: **Settings → How Arn0+ works**.
+Manage consoles at **Settings → Home & Appearance → Consoles**; **OK** opens options and holding **OK** reorders. Guide: **Settings → How Oda works**.
 
 Optional build-time seed: copy `src/js/config.local.example.js` → `src/js/config.local.js`
 (not committed). Most users can ignore this and use Settings on the TV.
@@ -158,10 +154,10 @@ Optional build-time seed: copy `src/js/config.local.example.js` → `src/js/conf
 checks, and on-demand render benchmarks in normal release WGTs. Nothing runs automatically;
 benchmarks briefly draw a test scene and write their results to the Lab log. Run only the check
 requested for troubleshooting. Logs can include TV model, firmware, and browser details—review
-before sharing. Screen-off is opt-in and requires the Arn0+ Vetro Shard described above.
+before sharing. Screen-off is opt-in and requires the Oda Vetro Shard described above.
 
 The **Dev logs** Vetro Shard is available as `dev-logs-<version>.vplugin` in the
-[latest release](https://github.com/dx616b/arn0-tv/releases/latest). Install it in Vetro using
+[latest release](https://github.com/dx616b/Oda/releases/latest). Install it in Vetro using
 **Developer mode → Install from a file**, then enable it under **Shards**. It requires Vetro's
 `exec` permission and only collects logs when you explicitly prepare an export. Review the archive
 before sharing; it can contain device and app logs.
@@ -171,8 +167,8 @@ before sharing; it can contain device and app logs.
 Needs Node.js 20+.
 
 ```sh
-git clone https://github.com/dx616b/arn0-tv.git
-cd arn0-tv
+git clone https://github.com/dx616b/Oda.git
+cd Oda
 npm run preview        # http://localhost:8080
 npm run build          # release .wgt (no local config / no devLogUrl)
 npm run build:local    # sideload .wgt with config.local.js + Lab → PC logs
@@ -197,10 +193,10 @@ without replacing stable; normal `v*` tags publish stable versioned WGTs.
 <table>
   <tbody>
     <tr>
-      <td align="center" valign="top" width="25%"><a href="https://github.com/Antierror93"><img src="https://avatars.githubusercontent.com/u/362100033?v=4&size=80" width="80px" height="80px" alt="Antierror93"/><br /><sub><b>Antierror93</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/issues/51" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="25%"><a href="https://github.com/bd4"><img src="https://avatars.githubusercontent.com/u/825586?v=4&size=80" width="80px" height="80px" alt="bd4"/><br /><sub><b>bd4</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/pull/47" title="Code">💻</a> <a href="https://github.com/dx616b/arn0-tv/issues/45" title="Bug reports">🐛</a> <a href="https://github.com/dx616b/arn0-tv/issues/123" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="25%"><a href="https://github.com/simonthetall"><img src="https://avatars.githubusercontent.com/u/72053092?v=4&size=80" width="80px" height="80px" alt="simonthetall"/><br /><sub><b>simonthetall</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/pull/130" title="Code">💻</a> <a href="https://github.com/dx616b/arn0-tv/issues/117" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="25%"><a href="https://github.com/Termyne"><img src="https://avatars.githubusercontent.com/u/84651591?v=4&size=80" width="80px" height="80px" alt="Termyne"/><br /><sub><b>Termyne</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/issues/67" title="Tests">⚠️</a> <a href="https://github.com/dx616b/arn0-tv/issues/96" title="Tests">⚠️</a> <a href="https://github.com/dx616b/arn0-tv/issues/67" title="Bug reports">🐛</a> <a href="https://github.com/dx616b/arn0-tv/issues/96" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/Antierror93"><img src="https://avatars.githubusercontent.com/u/362100033?v=4&size=80" width="80px" height="80px" alt="Antierror93"/><br /><sub><b>Antierror93</b></sub></a><br /><a href="https://github.com/dx616b/arn0plus/issues/51" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/bd4"><img src="https://avatars.githubusercontent.com/u/825586?v=4&size=80" width="80px" height="80px" alt="bd4"/><br /><sub><b>bd4</b></sub></a><br /><a href="https://github.com/dx616b/arn0plus/pull/47" title="Code">💻</a> <a href="https://github.com/dx616b/arn0plus/issues/45" title="Bug reports">🐛</a> <a href="https://github.com/dx616b/arn0plus/issues/123" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/simonthetall"><img src="https://avatars.githubusercontent.com/u/72053092?v=4&size=80" width="80px" height="80px" alt="simonthetall"/><br /><sub><b>simonthetall</b></sub></a><br /><a href="https://github.com/dx616b/arn0plus/pull/130" title="Code">💻</a> <a href="https://github.com/dx616b/arn0plus/issues/117" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/Termyne"><img src="https://avatars.githubusercontent.com/u/84651591?v=4&size=80" width="80px" height="80px" alt="Termyne"/><br /><sub><b>Termyne</b></sub></a><br /><a href="https://github.com/dx616b/arn0plus/issues/67" title="Tests">⚠️</a> <a href="https://github.com/dx616b/arn0plus/issues/96" title="Tests">⚠️</a> <a href="https://github.com/dx616b/arn0plus/issues/67" title="Bug reports">🐛</a> <a href="https://github.com/dx616b/arn0plus/issues/96" title="Bug reports">🐛</a></td>
     </tr>
   </tbody>
   <tfoot>
@@ -222,7 +218,7 @@ without replacing stable; normal `v*` tags publish stable versioned WGTs.
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how code, testing and bug-report contributions are credited.
 
-- [NelsonEU](https://github.com/NelsonEU) — original Arn0 launcher
+- [NelsonEU](https://github.com/NelsonEU) — thanks for creating the original Arn0 TV launcher that inspired this project.
 - [PatrickSt1991](https://github.com/PatrickSt1991) / [Apps2Samsung](https://apps2samsung.com/) — install & catalog
 - [andrearicci93](https://github.com/andrearicci93) / [Vetro](https://github.com/andrearicci93/vetro) — Home remapping
 - [SomaFM](https://somafm.com/) — listener radio streams (credited in-app)

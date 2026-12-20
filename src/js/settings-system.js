@@ -206,12 +206,12 @@
     var previousSample = null;
 
     function sourceNote(result) {
-        if (result && result.ok) return 'Source: Arn0+ companion.';
+        if (result && result.ok) return 'Source: Oda companion.';
         var reason = String(result && result.error || 'unavailable').replace(/[^a-z0-9-]/gi, '').slice(0, 64);
         var message = reason === 'system-http-404'
             ? 'Companion is older than this page; restart the TV after installing the update'
             : (reason === 'companion-timeout' ? 'Companion diagnostic request timed out'
-                : 'Companion is not reachable on port 8123');
+                : 'Companion is not reachable on port 8124');
         return message + ' (' + reason + ').';
     }
 
@@ -428,7 +428,7 @@
         if (source === 'vetro') {
             detail = 'Source: Vetro · apps grouped by ID when available.';
         } else if (source === 'local-fallback') {
-            detail = 'Vetro unavailable (' + String(result.vetroError || 'unavailable') + '); using Arn0+ local process data.';
+            detail = 'Vetro unavailable (' + String(result.vetroError || 'unavailable') + '); using Oda local process data.';
         } else if (payload) {
             detail = 'Readable RAM stats: ' + payload.otherMemoryReadable + ' of ' +
                 payload.checkedOtherProcesses + ' checked' + (payload.scanLimited ? ' (scan capped)' : '') +

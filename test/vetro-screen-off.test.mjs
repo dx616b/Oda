@@ -35,7 +35,7 @@ test('it calls the Shard\'s off route with an empty POST and sends nothing else'
         assert.equal(await run(v.port), null);
         assert.equal(v.seen.length, 1);
         assert.equal(v.seen[0].method, 'POST');
-        assert.equal(v.seen[0].url, '/plugins/arn0/api/off');
+        assert.equal(v.seen[0].url, '/plugins/oda/api/off');
         assert.equal(v.seen[0].body, '', 'no command, no key: nothing in the body');
     } finally { v.server.close(); }
 });
@@ -44,13 +44,13 @@ test('wake notification calls only the Shard wake route with an empty POST', asy
     const v = await fakeVetro((req, res) => reply(res, 200, { ok: true, state: 'awake' }));
     try {
         assert.equal(await wake(v.port), null);
-        assert.deepEqual(v.seen, [{ method: 'POST', url: '/plugins/arn0/api/wake', body: '' }]);
+        assert.deepEqual(v.seen, [{ method: 'POST', url: '/plugins/oda/api/wake', body: '' }]);
     } finally { v.server.close(); }
 });
 
-test('status check verifies the Arn0+ Shard without issuing a screen-off command', async () => {
+test('status check verifies the Oda Shard without issuing a screen-off command', async () => {
     const v = await fakeVetro((req, res) => {
-        if (req.method === 'GET' && req.url === '/plugins/arn0/api/status') {
+        if (req.method === 'GET' && req.url === '/plugins/oda/api/status') {
             reply(res, 200, { ok: true, version: '0.1.2', state: 'unknown' });
             return;
         }
@@ -58,11 +58,11 @@ test('status check verifies the Arn0+ Shard without issuing a screen-off command
     });
     try {
         assert.deepEqual(await check(v.port), { ok: true, state: 'unknown', version: '0.1.2' });
-        assert.deepEqual(v.seen, [{ method: 'GET', url: '/plugins/arn0/api/status', body: '' }]);
+        assert.deepEqual(v.seen, [{ method: 'GET', url: '/plugins/oda/api/status', body: '' }]);
     } finally { v.server.close(); }
 });
 
-test('status distinguishes a missing or disabled Arn0+ Shard', async () => {
+test('status distinguishes a missing or disabled Oda Shard', async () => {
     for (const [code, reason] of [[404, 'no-shard'], [503, 'shard-off']]) {
         const v = await fakeVetro((req, res) => reply(res, code, { error: 'Plugin response' }));
         try { assert.deepEqual(await check(v.port), { ok: false, reason }); } finally { v.server.close(); }
@@ -103,13 +103,13 @@ test('it needs no healthy root agent to find Vetro: only the instant status rout
     const server = http.createServer((req, res) => {
         hits.push(req.method + ' ' + req.url);
         if (req.url === '/exec' && req.method === 'GET') { res.end('{"connected":true,"agent":{}}'); return; }
-        if (req.url === '/plugins/arn0/api/off') { reply(res, 200, { ok: true }); return; }
+        if (req.url === '/plugins/oda/api/off') { reply(res, 200, { ok: true }); return; }
         /* /monitor and anything else would hang, like Vetro with a stuck agent */
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     try {
         assert.equal(await run(server.address().port), null);
-        assert.deepEqual(hits, ['GET /exec', 'POST /plugins/arn0/api/off']);
+        assert.deepEqual(hits, ['GET /exec', 'POST /plugins/oda/api/off']);
     } finally { server.close(); }
 });
 
@@ -124,5 +124,5 @@ test('a local server that is not Vetro never receives the Shard call', async () 
 });
 
 test('the Shard id matches the one packed in shards/', () => {
-    assert.equal(ScreenOff.SHARD_ID, 'arn0');
+    assert.equal(ScreenOff.SHARD_ID, 'oda');
 });

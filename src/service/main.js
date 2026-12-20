@@ -13,7 +13,7 @@ function loadVetroModules() {
     if (!VetroMemory) VetroMemory = require('./vetro-memory.js');
     if (!VetroScreenOff) VetroScreenOff = require('./vetro-screen-off.js');
 }
-var PORT = 8123;
+var PORT = 8124;
 var CACHE_MS = 5000;
 var cache = {};
 var pending = {};
@@ -86,7 +86,7 @@ var server = http.createServer(function (req, res) {
     }
     var parsed = url.parse(String(req.url || ''), true);
     if (req.method === 'POST' && parsed.pathname === '/screen-off') {
-        // Asks Vetro's "Arn0+" Shard to turn the screen off; see vetro-screen-off.js.
+        // Asks Vetro's "Oda" Shard to turn the screen off; see vetro-screen-off.js.
         loadVetroModules();
         req.resume();
         var offPort = VetroMemory.normalizePort(parsed.query && parsed.query.port);
@@ -100,7 +100,7 @@ var server = http.createServer(function (req, res) {
         return;
     }
     if (req.method === 'POST' && parsed.pathname === '/screen-wake') {
-        // Best-effort notification after Arn0+ receives a key following Picture Off.
+        // Best-effort notification after Oda receives a key following Picture Off.
         loadVetroModules();
         req.resume();
         var wakePort = VetroMemory.normalizePort(parsed.query && parsed.query.port);
@@ -180,6 +180,6 @@ var server = http.createServer(function (req, res) {
 });
 
 server.on('error', function (error) {
-    console.error('Arn0+ resource bridge could not listen:', error && error.message);
+    console.error('Oda resource bridge could not listen:', error && error.message);
 });
 server.listen(PORT, '127.0.0.1');

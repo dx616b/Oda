@@ -6,8 +6,8 @@ using System.Text.Json;
 
 internal static class Control
 {
-    private const string Target = "Arn0Lnchr0.Launcher";
-    private const string TargetPackage = "Arn0Lnchr0";
+    private const string Target = "OdaTVApp00.Launcher";
+    private const string TargetPackage = "OdaTVApp00";
     private const string MainOperation = "http://tizen.org/appcontrol/operation/main";
     private const string AutoKey = "db/menu/smart_hub/ontvsetting/auto_start";
     private const string HomeKey = "db/appfw/home_appid";

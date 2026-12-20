@@ -1,6 +1,6 @@
 # Experimental: turning the screen off (needs Vetro and its Shard)
 
-> **Availability:** This opt-in Vetro/root integration is included in Arn0+ v0.9.16 and later. It has only been verified on the test setup listed in the README; other TV models and firmware may behave differently.
+> **Availability:** This opt-in Vetro/root integration is included in Oda v0.9.16 and later. It has only been verified on the test setup listed in the README; other TV models and firmware may behave differently.
 
 After **Go dark after** the screen saver draws a black screen. The panel is still on, so an OLED
 still draws power. A web app cannot switch it off: `tizen.power` does not exist, and
@@ -9,25 +9,25 @@ consumer TV (measured on a Tizen 9 TV).
 
 What does work is Samsung's **Picture Off**: the TV's display service switches to the state
 `lcdoff`, the panel goes dark, the sound keeps playing, and any remote button wakes it. That call
-needs root. Vetro has a root agent, and the **Arn0+ Shard** in `shards/arn0/`
-runs exactly that one fixed command when Arn0+ asks.
+needs root. Vetro has a root agent, and the **Oda Shard** in `shards/oda/`
+runs exactly that one fixed command when Oda asks.
 
 ## Set it up
 
-1. Build the Shard with `npm run pack:shard`, then install the generated `arn0-0.1.2.vplugin`
+1. Build the Shard with `npm run pack:shard`, then install the generated `oda-0.1.2.vplugin`
    in Vetro using **Shards → Install from file** and switch it **on**. An unsigned file needs
    Vetro's **Developer mode** to be on.
-2. In Arn0+ open **Settings → System → Vetro integration**, switch Vetro **On**, set **Port** if
+2. In Oda open **Settings → System → Vetro integration**, switch Vetro **On**, set **Port** if
    needed, then select **Test screen off** and confirm the end-to-end test. **Press any remote button
    to wake the panel**.
 3. Open **Settings → Screen saver** and set **Screen off → On**. The On choice is available only
-   while Vetro and the Arn0+ Shard are connected.
+   while Vetro and the Oda Shard are connected.
 
 ## What it sends
 
-The saver asks Arn0+'s own background service (`127.0.0.1:8123`), which finds Vetro on its usual ports
+The saver asks Oda's own background service (`127.0.0.1:8124`), which finds Vetro on its usual ports
 (9005, 8099, 9000) by its agent status route (it answers at once, even when Vetro's root agent is
-stuck) and then calls the Shard: `POST /plugins/arn0/api/off`, an empty request. The
+stuck) and then calls the Shard: `POST /plugins/oda/api/off`, an empty request. The
 Shard runs one fixed command through Vetro's root agent:
 
 ```
@@ -35,7 +35,7 @@ busctl --timeout=3 call org.tizen.system.deviced /Org/Tizen/System/DeviceD/Displ
   org.tizen.system.deviced.display ChangeState s lcdoff
 ```
 
-The command checks its own age first and does nothing if Vetro's agent starts it more than 15 s after the request (Vetro's agent can be slow), so a late request cannot blank a screen someone has already woken. Nothing from the request is put into the command. The only other Shard action is `POST /plugins/arn0/api/wake`, which records a best-effort wake notification and runs no command; `GET .../api/status` reports the current state and last action. An ordinary web page cannot reach the companion routes (same loopback and origin checks as the other service routes).
+The command checks its own age first and does nothing if Vetro's agent starts it more than 15 s after the request (Vetro's agent can be slow), so a late request cannot blank a screen someone has already woken. Nothing from the request is put into the command. The only other Shard action is `POST /plugins/oda/api/wake`, which records a best-effort wake notification and runs no command; `GET .../api/status` reports the current state and last action. An ordinary web page cannot reach the companion routes (same loopback and origin checks as the other service routes).
 
 Every answer is written to the Lab log as `Screen off via Vetro: …`:
 
@@ -47,7 +47,7 @@ Every answer is written to the Lab log as `Screen off via Vetro: …`:
 | `Vetro's root agent is not available` | Vetro's agent is down; restart Vetro |
 | `Vetro did not answer in time` | Vetro's root agent did not finish within the 10 s request deadline; restart Vetro and its root agent if it persists |
 | `could not reach Vetro` / `Vetro was not found` | Vetro is not running, or on another port (set it under Settings → System → Vetro integration) |
-| `the Arn0+ background service is not running` | the packaged service did not start |
+| `the Oda background service is not running` | the packaged service did not start |
 
 ## Turning the screen on again
 
@@ -56,10 +56,10 @@ press **any button on the remote**.
 
 The TV tells the app nothing when its panel goes off or on (measured: no visibility, focus or blur
 event, and animation frames keep running), and it may consume the key that wakes the panel. Once the
-TV confirms the screen is off, the saver runs again at once with its text hidden. When Arn0+ receives
+TV confirms the screen is off, the saver runs again at once with its text hidden. When Oda receives
 a key afterward, it sends the Shard a best-effort wake notification so Vetro can mark the state awake;
-if the wake key is consumed, the notification waits until the next key Arn0+ receives. No new photo is
-fetched while the screen is off; the clock and slow drift keep going. The first key Arn0+ receives
+if the wake key is consumed, the notification waits until the next key Oda receives. No new photo is
+fetched while the screen is off; the clock and slow drift keep going. The first key Oda receives
 reveals the text and resumes photo changes.
 
 ## Limits

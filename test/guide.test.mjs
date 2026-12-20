@@ -98,7 +98,7 @@ test('first launch asks instead of starting; yes starts the tour', () => {
     f.state.view = 'home';
     f.state.menu.options[0].run();
     assert.equal(f.Guide.isActive(), true);
-    assert.match(stepText(f), /Welcome to Arn0\+/);
+    assert.match(stepText(f), /Welcome to Oda/);
 });
 
 test('No thanks and Back both decline for good, with a pointer to the replay', () => {
@@ -108,7 +108,7 @@ test('No thanks and Back both decline for good, with a pointer to the replay', (
         decline(f.state.menu);
         assert.equal(f.Guide.isActive(), false);
         assert.deepEqual(JSON.parse(f.store['arn0.guide.v1']), { done: true });
-        assert.match(f.toasts[0], /How Arn0\+ works/);
+        assert.match(f.toasts[0], /How Oda works/);
         const later = setup({ stored: JSON.parse(f.store['arn0.guide.v1']) });
         later.Guide.maybeStart();
         assert.equal(later.state.menu, undefined, 'never asked again');

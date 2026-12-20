@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packages src/ into dist/Arn0Plus.wgt (unsigned; Apps2Samsung signs it on install).
+# Packages src/ into dist/Oda.wgt (unsigned; Apps2Samsung signs it on install).
 #
 #   npm run build         release — stub config.local.js, no secrets, no devLogUrl
 #   npm run build:local   local TV sideload — your config.local.js + auto devLogUrl
@@ -50,9 +50,9 @@ else
 fi
 
 # index.html always loads config.local.js — stage always has a file.
-rm -f dist/Arn0Plus.wgt
-(cd "$STAGE" && zip -q -r -X ../Arn0Plus.wgt . -x '*.DS_Store' -x '.*' -x 'img/marks/*')
+rm -f dist/Oda.wgt
+(cd "$STAGE" && zip -q -r -X ../Oda.wgt . -x '*.DS_Store' -x '.*' -x 'img/marks/*')
 rm -rf "$STAGE"
 
-echo "Built dist/Arn0Plus.wgt ($MODE)"
-unzip -l dist/Arn0Plus.wgt | head -40
+echo "Built dist/Oda.wgt ($MODE)"
+unzip -l dist/Oda.wgt | head -40

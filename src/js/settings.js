@@ -189,7 +189,7 @@
     function hubEntries() {
         // Keep the hub flat, but group settings by the part of the TV experience they change.
         var entries = [
-            { label: 'How Arn0+ works', run: function () { UI.show('help'); } },
+            { label: 'How Oda works', run: function () { UI.show('help'); } },
             { section: 'Home & Appearance' },
             { label: 'Top Home layout', value: SettingsHomeLayout.summary(), run: function () { UI.show('home-layout'); } },
             { label: 'Apps row', value: appsRowLabel(), run: setAppsRowMenu },
@@ -229,7 +229,7 @@
     }
 
     var HUB_DESCRIPTIONS = {
-        'How Arn0+ works': 'Home, shortcuts, backgrounds, music, and controls.',
+        'How Oda works': 'Home, shortcuts, backgrounds, music, and controls.',
         'Apps row': 'Show or hide Home apps.',
         'Shelf labels': 'Show or hide shelf headings.',
         'Lower shelf': 'Choose Consoles, Quick picks, or hide it.',

@@ -12,11 +12,11 @@ test('the companion service declares the Tizen web-service type and package-pref
     assert.ok(service, 'companion service declaration exists');
     const packageId = app[1].match(/\bpackage="([^"]+)"/)?.[1];
     const serviceId = service[1].match(/\bid="([^"]+)"/)?.[1];
-    assert.equal(packageId, 'Arn0Lnchr0');
+    assert.equal(packageId, 'OdaTVApp00');
     assert.equal(serviceId, packageId + '.svc');
     assert.match(service[1], /\btype="ui"/);
     assert.match(service[2], /<tizen:content\s+src="service\/main\.js"\s*\/>/);
-    assert.match(service[2], /<tizen:name>Arn0\+ Companion<\/tizen:name>/);
+    assert.match(service[2], /<tizen:name>Oda Companion<\/tizen:name>/);
 });
 
 test('the package keeps the Tizen 10 background-service metadata', () => {

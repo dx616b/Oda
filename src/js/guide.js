@@ -4,7 +4,7 @@
  * pref changes), checked from key events and a slow poll, so no other module needs hooks.
  *
  * Offered once to everyone, on the first launch after it is installed or updated; it begins
- * only after a yes. Progress is kept in its own key so an interrupted tour resumes. Replay from Settings → How Arn0+ works.
+ * only after a yes. Progress is kept in its own key so an interrupted tour resumes. Replay from Settings → How Oda works.
  * Hold Back for skip / end options.
  */
 (function () {
@@ -62,7 +62,7 @@
     var STEPS = [
         {
             id: 'welcome',
-            title: 'Welcome to Arn0+',
+            title: 'Welcome to Oda',
             text: 'This short tour makes you try each part of the launcher for real. Nothing is locked: ' +
                 'hold Back at any time to skip a step or end the tour.',
             info: true
@@ -85,7 +85,7 @@
         {
             id: 'help',
             title: 'The built-in guide',
-            text: 'The first row, How Arn0+ works, explains every screen. Open it, look around, then press ◀ until you are back in the Settings list.',
+            text: 'The first row, How Oda works, explains every screen. Open it, look around, then press ◀ until you are back in the Settings list.',
             keys: [['OK', 'Open'], ['◀', 'Back']],
             done: function (c) {
                 var v = view();
@@ -240,8 +240,8 @@
             text: 'Hold ▲ for Settings, hold OK to rearrange or open options, and Back always steps out. ' +
                 'There is more to explore: keep a picture on the TV, exclude one, build your own picture playlist, ' +
                 'save stations as favourites, watch resource usage and more. More is coming, stay tuned! ' +
-                'If you like Arn0+, a star on GitHub is appreciated. ' +
-                'Replay this tour or read the details in Settings → How Arn0+ works.',
+                'If you like Oda, a star on GitHub is appreciated. ' +
+                'Replay this tour or read the details in Settings → How Oda works.',
             info: true,
             okLabel: 'Finish'
         }
@@ -324,7 +324,7 @@
     function finish() {
         persist({ done: true });
         hide();
-        UI.toast('Tour finished. Replay it from Settings → How Arn0+ works.');
+        UI.toast('Tour finished. Replay it from Settings → How Oda works.');
     }
 
     function end() {
@@ -467,7 +467,7 @@
 
     function decline() {
         persist({ done: true });
-        UI.toast('You can start the tour any time from Settings → How Arn0+ works.');
+        UI.toast('You can start the tour any time from Settings → How Oda works.');
     }
 
     // Nobody's setup is changed without asking: the tour begins only after a yes. Back counts as no.

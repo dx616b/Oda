@@ -22,7 +22,7 @@ function fixture(t) {
 function build(dir, mode) {
     execFileSync('sh', ['scripts/build.sh', mode], { cwd: dir,
         env: { ...process.env, DEV_LOG_URL: 'http://127.0.0.1:8099/log' }, stdio: 'pipe' });
-    const wgt = join(dir, 'dist/Arn0Plus.wgt');
+    const wgt = join(dir, 'dist/Oda.wgt');
     return {
         names: execFileSync('unzip', ['-Z1', wgt], { encoding: 'utf8' }).split('\n'),
         text: name => execFileSync('unzip', ['-p', wgt, name], { encoding: 'utf8' })

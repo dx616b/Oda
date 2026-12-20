@@ -4,9 +4,9 @@ var http = require('http');
 var os = require('os');
 var VetroMemory = require('./vetro-memory.js');
 
-// Vetro's "Arn0+" Shard (shards/arn0) runs one fixed command, Samsung's
-// Picture Off. Arn0+ only calls the Shard's off route; nothing else is sent to Vetro.
-var SHARD_ID = 'arn0';
+// Vetro's "Oda" Shard (shards/oda) runs one fixed command, Samsung's
+// Picture Off. Oda only calls the Shard's off route; nothing else is sent to Vetro.
+var SHARD_ID = 'oda';
 var OFF_PATH = '/plugins/' + SHARD_ID + '/api/off';
 var WAKE_PATH = '/plugins/' + SHARD_ID + '/api/wake';
 var STATUS_PATH = '/plugins/' + SHARD_ID + '/api/status';

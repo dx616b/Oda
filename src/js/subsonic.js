@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    var CLIENT = 'arn0';
+    var CLIENT = 'oda';
     var API_VER = '1.16.1';
     var TIMEOUT_MS = 12000;
     var CREDS_KEY = 'arn0.subsonic.creds.v1';

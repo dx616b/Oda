@@ -1,5 +1,5 @@
 // Writes src/icon.png (512x512) with no dependencies.
-// Geometric Arn0 monogram: bold A + zero, soft blue underline on deep navy.
+// Geometric Oda mark: bright ring with a soft blue underline on deep navy.
 // Skips when src/icon.png already exists unless FORCE=1 (build.sh only calls this when missing).
 import { existsSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
@@ -15,18 +15,6 @@ const size = 512;
 const bg = [11, 18, 32];
 const fg = [245, 246, 248];
 const accent = [58, 123, 213];
-
-function inPoly(x, y, pts) {
-    let inside = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const xi = pts[i][0]; const yi = pts[i][1];
-        const xj = pts[j][0]; const yj = pts[j][1];
-        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) {
-            inside = !inside;
-        }
-    }
-    return inside;
-}
 
 function inRing(x, y, cx, cy, rOut, rIn) {
     const d = Math.hypot(x - cx, y - cy);
@@ -52,18 +40,11 @@ function inRoundRect(x, y, x0, y0, x1, y1, r) {
     return (x >= x0 + r && x < x1 - r) || (y >= y0 + r && y < y1 - r);
 }
 
-// Left stroke of A, right stroke of A, crossbar (as thick trapezoids).
-const left = [[118, 360], [168, 360], [248, 118], [208, 118]];
-const right = [[248, 118], [288, 118], [238, 360], [188, 360]];
-const bar = [[168, 268], [268, 268], [262, 302], [174, 302]];
-
 function pixel(x, y) {
     // Soft blue underline
     if (inRoundRect(x, y, 150, 392, 362, 412, 8)) return accent;
-    // Zero (right of the A)
-    if (inRing(x, y, 352, 268, 78, 48)) return fg;
-    // A
-    if (inPoly(x, y, left) || inPoly(x, y, right) || inPoly(x, y, bar)) return fg;
+    // Oda's open, welcoming ring.
+    if (inRing(x, y, 256, 248, 142, 82)) return fg;
     return bg;
 }
 

@@ -9,7 +9,7 @@
  * full-screen video. So both are used together, and every answer from the TV is logged so a Lab
  * log shows which part worked. See docs/oled-screensaver.md.
  *
- * It runs whenever the option is on and Arn0+ is in front, including Home, so the TV's own saver
+ * It runs whenever the option is on and Oda is in front, including Home, so the TV's own saver
  * cannot interrupt before ours starts, and the clip never starts or stops while music plays.
  */
 (function () {
@@ -115,7 +115,7 @@
         if (wanted === active) return;
         active = wanted;
         if (active) {
-            log('Keep awake: on while Arn0+ is open');
+            log('Keep awake: on while Oda is open');
             setTvSaver(true);
             startClip();
         } else {

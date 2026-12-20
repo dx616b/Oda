@@ -24,9 +24,9 @@ vm.runInNewContext(source.slice(processNameStart, processNameEnd) +
     '\nthis.processDisplayName = processDisplayName; this.rankVetroProcesses = rankVetroProcesses;', context);
 vm.runInNewContext(pureSource, context);
 
-test('resource details identifies the Arn0+ companion and never requires Vetro', () => {
-    assert.equal(context.sourceNote({ ok: true }), 'Source: Arn0+ companion.');
-    assert.match(context.sourceNote({ ok: false, error: 'companion-unreachable' }), /not reachable on port 8123/);
+test('resource details identifies the Oda companion and never requires Vetro', () => {
+    assert.equal(context.sourceNote({ ok: true }), 'Source: Oda companion.');
+    assert.match(context.sourceNote({ ok: false, error: 'companion-unreachable' }), /not reachable on port 8124/);
     assert.match(context.sourceNote({ ok: false, error: 'system-http-404' }), /older than this page/);
     assert.doesNotMatch(source, /includeVetro|vetroResources|Connecting to the Vetro/);
     assert.match(source, /cpuThermal\.classList\.toggle\('hidden', !temperature\)/);
@@ -66,12 +66,12 @@ test('Resource Details remote scrolling advances directly and clamps to the cont
 
 test('process names map to unique installed app names when the truncated ID matches', () => {
     const apps = [
-        { id: 'kBn5NKgoTy.Launcher', name: 'Arn0+ Secondary' },
-        { id: 'kBn5NKgoTy.svc', name: 'Arn0+ Companion' },
+        { id: 'kBn5NKgoTy.Launcher', name: 'Oda Secondary' },
+        { id: 'kBn5NKgoTy.svc', name: 'Oda Companion' },
         { id: 'com.samsung.rscmgr', name: 'Resource Manager' }
     ];
-    assert.equal(context.processDisplayName({ name: 'kBn5NKgoTy.Laun' }, apps), 'Arn0+ Secondary');
-    assert.equal(context.processDisplayName({ name: 'kBn5NKgoTy.svc' }, apps), 'Arn0+ Companion');
+    assert.equal(context.processDisplayName({ name: 'kBn5NKgoTy.Laun' }, apps), 'Oda Secondary');
+    assert.equal(context.processDisplayName({ name: 'kBn5NKgoTy.svc' }, apps), 'Oda Companion');
     assert.equal(context.processDisplayName({ name: 'video-player', appId: 'com.samsung.rscmgr' }, apps), 'Resource Manager');
     assert.equal(context.processDisplayName({ name: 'rscmgr-service' }, apps), 'rscmgr-service');
     assert.equal(context.processDisplayName({ name: 'kBn5NKgoTy.Laun' }, [

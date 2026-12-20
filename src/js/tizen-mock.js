@@ -13,7 +13,7 @@
     }
 
     var apps = [
-        app('Arn0Lnchr0.Launcher', 'Arn0 Launcher'),
+        app('OdaTVApp00.Launcher', 'Oda'),
         app('com.samsung.tv.coba.livetv', 'Live TV'),
         app('org.tizen.tv-viewer', 'TV Viewer'),
         app('xvvl3S1TT1.TizenTubeStandalone', 'TizenTube'),
@@ -63,7 +63,7 @@
                 later(ok);
             },
             getCurrentApplication: function () {
-                return { appInfo: { id: 'Arn0Lnchr0.Launcher' }, exit: function () {}, hide: function () {} };
+                return { appInfo: { id: 'OdaTVApp00.Launcher' }, exit: function () {}, hide: function () {} };
             }
         },
         ApplicationControl: function (operation, uri, mime, category, data) {

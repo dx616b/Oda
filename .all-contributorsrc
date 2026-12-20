@@ -1,5 +1,5 @@
 {
-  "projectName": "arn0-tv",
+  "projectName": "Oda",
   "projectOwner": "dx616b",
   "repoType": "github",
   "repoHost": "https://github.com",
@@ -19,8 +19,8 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/72053092?v=4",
       "profile": "https://github.com/simonthetall",
       "contributions": [
-        { "type": "code", "url": "https://github.com/dx616b/arn0-tv/pull/130" },
-        { "type": "bug", "url": "https://github.com/dx616b/arn0-tv/issues/117" }
+        { "type": "code", "url": "https://github.com/dx616b/arn0plus/pull/130" },
+        { "type": "bug", "url": "https://github.com/dx616b/arn0plus/issues/117" }
       ]
     },
     {
@@ -29,9 +29,9 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/825586?v=4",
       "profile": "https://github.com/bd4",
       "contributions": [
-        { "type": "code", "url": "https://github.com/dx616b/arn0-tv/pull/47" },
-        { "type": "bug", "url": "https://github.com/dx616b/arn0-tv/issues/45" },
-        { "type": "bug", "url": "https://github.com/dx616b/arn0-tv/issues/123" }
+        { "type": "code", "url": "https://github.com/dx616b/arn0plus/pull/47" },
+        { "type": "bug", "url": "https://github.com/dx616b/arn0plus/issues/45" },
+        { "type": "bug", "url": "https://github.com/dx616b/arn0plus/issues/123" }
       ]
     },
     {
@@ -40,10 +40,10 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/84651591?v=4",
       "profile": "https://github.com/Termyne",
       "contributions": [
-        { "type": "test", "url": "https://github.com/dx616b/arn0-tv/issues/67" },
-        { "type": "test", "url": "https://github.com/dx616b/arn0-tv/issues/96" },
-        { "type": "bug", "url": "https://github.com/dx616b/arn0-tv/issues/67" },
-        { "type": "bug", "url": "https://github.com/dx616b/arn0-tv/issues/96" }
+        { "type": "test", "url": "https://github.com/dx616b/arn0plus/issues/67" },
+        { "type": "test", "url": "https://github.com/dx616b/arn0plus/issues/96" },
+        { "type": "bug", "url": "https://github.com/dx616b/arn0plus/issues/67" },
+        { "type": "bug", "url": "https://github.com/dx616b/arn0plus/issues/96" }
       ]
     },
     {
@@ -52,7 +52,7 @@
       "avatar_url": "https://avatars.githubusercontent.com/u/362100033?v=4",
       "profile": "https://github.com/Antierror93",
       "contributions": [
-        { "type": "bug", "url": "https://github.com/dx616b/arn0-tv/issues/51" }
+        { "type": "bug", "url": "https://github.com/dx616b/arn0plus/issues/51" }
       ]
     }
   ]

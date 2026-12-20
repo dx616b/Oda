@@ -52,12 +52,12 @@ test('it only does anything when the setting is on', async () => {
     await flush();
     assert.equal(on.requests.length, 1);
     assert.equal(on.requests[0].method, 'POST');
-    assert.equal(on.requests[0].url, 'http://127.0.0.1:8123/screen-off');
+    assert.equal(on.requests[0].url, 'http://127.0.0.1:8124/screen-off');
     assert.deepEqual([...on.logs], ['Screen off via Vetro: ok; press any remote button to turn the screen on']);
     on.wakeKey();
     await flush(); await flush();
     assert.equal(on.requests[1].method, 'POST');
-    assert.equal(on.requests[1].url, 'http://127.0.0.1:8123/screen-wake');
+    assert.equal(on.requests[1].url, 'http://127.0.0.1:8124/screen-wake');
     on.wakeKey();
     await flush();
     assert.equal(on.requests.length, 2, 'only the first delivered key notifies Vetro');
@@ -78,15 +78,15 @@ test('the configured Vetro port is passed on', async () => {
     f.ScreenOff.request();
     await flush();
     await flush();
-    assert.equal(f.requests[0].url, 'http://127.0.0.1:8123/screen-off?port=9010');
+    assert.equal(f.requests[0].url, 'http://127.0.0.1:8124/screen-off?port=9010');
     f.wakeKey();
     await flush(); await flush();
-    assert.equal(f.requests[1].url, 'http://127.0.0.1:8123/screen-wake?port=9010');
+    assert.equal(f.requests[1].url, 'http://127.0.0.1:8124/screen-wake?port=9010');
 });
 
 test('every failure is logged in words, and tells the user what is missing', async () => {
     const reasons = {
-        'no-shard': /"Arn0\+" Shard is not installed/,
+        'no-shard': /"Oda" Shard is not installed/,
         'shard-off': /installed but switched off/,
         'agent-unavailable': /root agent is not available/,
         'vetro-no-answer': /did not answer/,
@@ -103,7 +103,7 @@ test('every failure is logged in words, and tells the user what is missing', asy
     let f = setup({ response: 'error' });
     f.ScreenOff.request();
     await flush(); await flush();
-    assert.match(f.logs[0], /Arn0\+ background service is not running/);
+    assert.match(f.logs[0], /Oda background service is not running/);
     f = setup({ response: 'timeout' });
     f.ScreenOff.request();
     await flush(); await flush();
@@ -238,7 +238,7 @@ test('Vetro availability check gates Screen off On', async () => {
     await flush();
     assert.equal(f.ctx.SettingsVetro.connected(), false);
     assert.equal(f.ctx.SettingsVetro.screenOffAvailable(), false);
-    assert.match(f.statusLine.textContent, /Arn0\+ Shard is not installed/);
+    assert.match(f.statusLine.textContent, /Oda Shard is not installed/);
 });
 
 test('System settings centralize Vetro while Resource details keeps core readings local', () => {

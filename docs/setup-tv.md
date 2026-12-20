@@ -1,7 +1,7 @@
 # Putting it on a TV
 
-This guide has two halves. The first installs Arn0+ as an ordinary web app, which is reversible by
-uninstalling it. The second, optional half makes the Home button open Arn0+, and is supported only
+This guide has two halves. The first installs Oda as an ordinary web app, which is reversible by
+uninstalling it. The second, optional half makes the Home button open Oda, and is supported only
 through [Vetro](https://github.com/andrearicci93/vetro).
 
 ## Part 1 — install the launcher
@@ -11,18 +11,18 @@ Prerequisites: the TV in Developer Mode on the same network as the device runnin
 ### Easiest — Apps2Samsung catalog
 
 1. Install [Apps2Samsung](https://apps2samsung.com/) ([GitHub](https://github.com/Apps2Samsung/Apps2Samsung)).
-2. Connect to the TV, open the catalog, and install **Arn0+**
+2. Connect to the TV, open the catalog, and install **Oda**
    (also in the [community packages](https://github.com/Apps2Samsung/tizen-community-packages) bundle).
-3. Open **Arn0+** from the Samsung app list and check it works: apps launch, HDMI tiles switch
+3. Open **Oda** from the Samsung app list and check it works: apps launch, HDMI tiles switch
    inputs, Settings saves across a restart.
 
 ### Manual — Custom WGT / build yourself
 
-1. Download a release `.wgt` from [GitHub Releases](https://github.com/dx616b/arn0-tv/releases),
+1. Download a release `.wgt` from [GitHub Releases](https://github.com/dx616b/Oda/releases),
    or build with Node.js 20+:
 
    ```sh
-   npm run build          # -> dist/Arn0Plus.wgt
+   npm run build          # -> dist/Oda.wgt
    ```
 
 2. Install with Apps2Samsung → **Custom WGT File**, or Tizen Studio's CLI. Use the same Samsung
@@ -40,30 +40,30 @@ work** — it only removes the manual step.
 
 ## Part 2 — Home button (Vetro only)
 
-Part 2 is not required: you can open Arn0+ from the Samsung app list forever. Making the remote's
-Home button open Arn0+ is supported **only through Vetro**. Arn0+ does not change the TV's Home
+Part 2 is not required: you can open Oda from the Samsung app list forever. Making the remote's
+Home button open Oda is supported **only through Vetro**. Oda does not change the TV's Home
 settings itself.
 
 Vetro needs root on the TV, and root is not available on every model or firmware. Check Vetro's
 [compatibility table](https://github.com/andrearicci93/vetro#compatibility) for your TV first.
 
-1. Install Arn0+ (Part 1) and open it once.
+1. Install Oda (Part 1) and open it once.
 2. Install Vetro by following its [installation guide](https://github.com/andrearicci93/vetro/blob/main/app/docs/INSTALLATION.md),
    and open its dashboard from a phone or computer on the same network.
 3. In the dashboard open **Vetro UI → Launcher**, choose **another app** (the custom launcher) for
-   what the Home key opens, and pick **Arn0+** from the list of installed apps.
-4. Press Home on the remote to check it opens Arn0+.
+   what the Home key opens, and pick **Oda** from the list of installed apps.
+4. Press Home on the remote to check it opens Oda.
 
-If Vetro lists more than one Arn0+ entry, you have more than one installed copy. Uninstall the extra
+If Vetro lists more than one Oda entry, you have more than one installed copy. Uninstall the extra
 copies and keep one, because duplicate installs can leave a stale companion service running.
 
 ## Recovery
 
 - **Home opens something unexpected.** In Vetro's **Vetro UI → Launcher**, switch the Home key back to
   Samsung's Home or the Vetro launcher.
-- **Arn0+ is open and you need the TV's own settings.** Use **Settings → Samsung Home** in Arn0+, which
+- **Oda is open and you need the TV's own settings.** Use **Settings → Samsung Home** in Oda, which
   opens Samsung's Home and puts TV settings one press away.
-- **Remove Arn0+.** Uninstall the app from the TV.
+- **Remove Oda.** Uninstall the app from the TV.
 
 Vetro's behaviour and support are documented in its own repository. For problems with Home
 remapping, check there first.

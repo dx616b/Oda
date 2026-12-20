@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
-        id="http://arn0.tv/launcher" version="0.9.20" viewmodes="maximized">
+        id="https://github.com/dx616b/Oda/launcher" version="0.9.20" viewmodes="maximized">
     <!-- package must be exactly 10 alphanumeric characters -->
     <!-- KEEP THIS APPLICATION ID STABLE: the TV's Home-button mapping targets it directly.
          Changing it can leave Home pointing to an app ID that is no longer installed. -->
-    <tizen:application id="Arn0Lnchr0.Launcher" package="Arn0Lnchr0" required_version="3.0"/>
+    <tizen:application id="OdaTVApp00.Launcher" package="OdaTVApp00" required_version="3.0"/>
     <content src="index.html"/>
     <icon src="icon.png"/>
-    <name>Arn0+</name>
+    <name>Oda</name>
 
     <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
     <feature name="http://tizen.org/feature/web.service"/>
@@ -17,10 +17,11 @@
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.window"/>
     <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+    <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
     <!-- Open-Meteo request for the screen saver (js/config.js → weather) and the development log -->
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <access origin="*" subdomains="true"/>
-    <access origin="http://127.0.0.1:8123" subdomains="false"/>
+    <access origin="http://127.0.0.1:8124" subdomains="false"/>
 
     <!-- Lets the TV start the app in the background at power-on so opening it is faster -->
     <tizen:metadata key="http://samsung.com/tv/metadata/prelaunch.support" value="true"/>
@@ -35,10 +36,10 @@
          near ~5s when resume hangs. JS must still gate network/decode on document.hidden. -->
     <tizen:profile name="tv-samsung"/>
 
-    <!-- Loopback-only Arn0+ companion for local CPU readings; optional Vetro routes are loaded on demand. -->
-    <tizen:service id="Arn0Lnchr0.svc" type="ui" auto-restart="true" on-boot="true">
+    <!-- Loopback-only Oda companion for local CPU readings; optional Vetro routes are loaded on demand. -->
+    <tizen:service id="OdaTVApp00.svc" type="ui" auto-restart="true" on-boot="true">
         <tizen:content src="service/main.js"/>
-        <tizen:name>Arn0+ Companion</tizen:name>
+        <tizen:name>Oda Companion</tizen:name>
         <tizen:description>Local CPU companion; optional Vetro integration is loaded only on demand.</tizen:description>
     </tizen:service>
 

@@ -60,7 +60,7 @@
                     'new console. Choose an HDMI port, a name, and a brand for its tile artwork.',
                 'Hold OK on a console tile, then press ▲ to open its options. You can change its HDMI port, ' +
                     'logo, color, name, or what happens when you open it.',
-                'The Opens setting either switches the TV to that HDMI input or keeps you inside Arn0+. ' +
+                'The Opens setting either switches the TV to that HDMI input or keeps you inside Oda. ' +
                     'In-app mode is useful for a media box you access through an app; Back returns to Home.',
                 'Console shortcuts can also live on the Quick picks shelf. Manage all consoles from ' +
                     'Settings → Home & Appearance → Consoles, no matter which lower shelf is active.',
@@ -163,7 +163,7 @@
                 'Advanced → Lab includes platform API inventory and render/environment probes in normal installs. They run only ' +
                     'when selected; render benchmarks briefly display a test scene. Results appear in the Lab log. Review model/firmware ' +
                     'details before sharing logs. Experimental power controls are not included in release builds.',
-                'Resource details reads core CPU, RAM, swap, storage, network and system counters from Arn0+’s local companion. ' +
+                'Resource details reads core CPU, RAM, swap, storage, network and system counters from Oda’s local companion. ' +
                     'These readings do not need Vetro or the Shard. Top app rankings use the local process scan by default; you can ' +
                     'optionally select Vetro for app attribution, with a local fallback if Vetro is unavailable.',
                 'Settings → System → Resource details shows per-core CPU, used RAM, swap/ZRAM, storage, network rates, load average, uptime ' +

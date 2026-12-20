@@ -40,12 +40,12 @@
         var messages = {
             'vetro-disabled': 'Vetro integration is turned off.',
             'vetro-not-found': 'Vetro was not found on the configured port.',
-            'no-shard': 'Vetro is running, but the Arn0+ Shard is not installed.',
-            'shard-off': 'The Arn0+ Shard is installed but switched off in Vetro.',
+            'no-shard': 'Vetro is running, but the Oda Shard is not installed.',
+            'shard-off': 'The Oda Shard is installed but switched off in Vetro.',
             'agent-unavailable': 'Vetro is running, but its root agent is unavailable.',
             'vetro-no-answer': 'Vetro did not answer in time; its root agent may be busy.',
-            'companion-unreachable': 'The Arn0+ companion service is not running.',
-            'companion-timeout': 'The Arn0+ companion did not answer the Vetro check.'
+            'companion-unreachable': 'The Oda companion service is not running.',
+            'companion-timeout': 'The Oda companion did not answer the Vetro check.'
         };
         return messages[reason] || ('Vetro check failed: ' + String(reason || 'unavailable'));
     }
@@ -56,7 +56,7 @@
         statusAt = Date.now();
         connected = !!(result && result.ok && result.value && result.value.ok === true);
         status = connected
-            ? 'Connected · Arn0+ Shard ' + (result.value.state || 'ready')
+            ? 'Connected · Oda Shard ' + (result.value.state || 'ready')
             : statusText(result && result.reason);
         var line = $('vetro-status');
         if (line) line.textContent = status;
@@ -221,7 +221,7 @@
         testChips.appendChild(chip('Test screen off', false, { kind: 'test' }));
         testChips.appendChild(chip('Check connection', false, { kind: 'check' }));
         testBlock.appendChild(testChips);
-        testBlock.appendChild(note('Screen-off test requires the Arn0+ Shard and turns off the panel; press any remote button to wake it.'));
+        testBlock.appendChild(note('Screen-off test requires the Oda Shard and turns off the panel; press any remote button to wake it.'));
         var statusNote = note(status);
         statusNote.id = 'vetro-status';
         testBlock.appendChild(statusNote);

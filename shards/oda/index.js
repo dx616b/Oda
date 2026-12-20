@@ -1,5 +1,5 @@
 'use strict';
-// Arn0+: runs Samsung's Picture Off, and nothing else, when Arn0+ asks for it.
+// Oda: runs Samsung's Picture Off, and nothing else, when Oda asks for it.
 // Needs the "exec" permission. Plain ES5 for Node 4.4+ on older TVs.
 
 // The TV's display service switches to "lcdoff": the panel goes dark, the sound keeps playing, and
@@ -24,7 +24,7 @@ function json(res, body, code) {
 
 module.exports = function (ctx) {
   var last = null; // { at, action, ok } of the most recent request, in memory only
-  var state = 'unknown'; // 'off' after a successful command, 'awake' after Arn0+ reports a received key
+  var state = 'unknown'; // 'off' after a successful command, 'awake' after Oda reports a received key
 
   return {
     start: function () {},

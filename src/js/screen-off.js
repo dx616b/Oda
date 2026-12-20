@@ -5,7 +5,7 @@
  * webapis.systemcontrol / remotepower calls throw NotSupportedError on a consumer TV. What does
  * work is Samsung's Picture Off (the deviced display state "lcdoff"; the sound keeps playing and any
  * remote button wakes the TV), which needs root. Vetro has a root agent, and the Vetro Shard
- * "Arn0+" (shards/arn0) runs exactly that one fixed command.
+ * "Oda" (shards/oda) runs exactly that one fixed command.
  *
  * This asks our own packaged service to call the Shard's fixed off route and, after a received
  * wake key, its state-only wake route. No command, key or root call is ever sent from here.
@@ -13,20 +13,20 @@
 (function () {
     'use strict';
 
-    var ENDPOINT = 'http://127.0.0.1:8123';
+    var ENDPOINT = 'http://127.0.0.1:8124';
     var TIMEOUT_MS = 18000;     // 6 s discovery plus the companion's 10 s Shard request deadline
-    var SHARD = 'Arn0+';
+    var SHARD = 'Oda';
 
     var MESSAGES = {
-        'no-shard': 'the "' + SHARD + '" Shard is not installed in Vetro (install the file from the Arn0+ release)',
+        'no-shard': 'the "' + SHARD + '" Shard is not installed in Vetro (install the file from the Oda release)',
         'shard-off': 'the "' + SHARD + '" Shard is installed but switched off in Vetro',
         'agent-unavailable': 'Vetro\'s root agent is not available',
         'vetro-no-answer': 'Vetro did not answer within the request timeout (the root agent may be busy or stuck)',
         'vetro-refused': 'Vetro refused the request',
         'vetro-unreachable': 'could not reach Vetro',
         'vetro-not-found': 'Vetro was not found',
-        'local-service-unreachable': 'the Arn0+ background service is not running',
-        'local-service-timeout': 'the Arn0+ background service did not answer in time',
+        'local-service-unreachable': 'the Oda background service is not running',
+        'local-service-timeout': 'the Oda background service did not answer in time',
         'vetro-disabled': 'Vetro integration is turned off in Settings → System → Vetro integration'
     };
 
@@ -108,7 +108,7 @@
     }
 
     // The TV may consume the key that physically wakes its panel, so this is best-effort: it runs
-    // when Arn0+ receives the first key after a successful off request.
+    // when Oda receives the first key after a successful off request.
     function onWake() {
         if (!awaitingWake) return;
         awaitingWake = false;
@@ -119,7 +119,7 @@
                 DevLog.log('Screen wake via Vetro: ' + (reason ? describe(reason) : 'Vetro marked the screen awake'));
             });
         }, function () {
-            DevLog.log('Screen wake via Vetro: could not start the Arn0+ background service');
+            DevLog.log('Screen wake via Vetro: could not start the Oda background service');
         });
     }
 

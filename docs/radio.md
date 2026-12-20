@@ -71,7 +71,7 @@ it holds custom stream URLs you entered, not the general favourites collection.
   is no background probing of streams, and flagged stations remain selectable for retry.
 - The preview proxy has fixed upstream hosts and allowlisted paths, not an arbitrary URL proxy.
   Native TV API requests go directly to the directory over HTTPS. Normal browser User-Agent
-  restrictions apply; the preview proxy identifies itself as Arn0Plus.
+  restrictions apply; the preview proxy identifies itself as Oda.
 
 ## Now-playing song details
 

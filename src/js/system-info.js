@@ -169,7 +169,7 @@
                 if (settled) return;
                 settled = true;
                 if (timer !== null) clearTimeout(timer);
-                note(reason ? 'not started (' + reason + ')' : '/cpu answered on 8123');
+                note(reason ? 'not started (' + reason + ')' : '/cpu answered on 8124');
                 resolve(reason || null);
             }
             function waitUntilReady(remaining, onTimeout) {
@@ -177,7 +177,7 @@
                 var xhr;
                 try {
                     xhr = new XMLHttpRequest();
-                    xhr.open('GET', 'http://127.0.0.1:8123/cpu', true);
+                    xhr.open('GET', 'http://127.0.0.1:8124/cpu', true);
                     xhr.timeout = 1500;
                     xhr.onload = function () {
                         if (xhr.status === 200) finish(null);
@@ -274,7 +274,7 @@
                 var query = [];
                 if (configuredPort) query.push('port=' + configuredPort);
                 if (force) query.push('force=1');
-                var url = 'http://127.0.0.1:8123/resources' + (query.length ? '?' + query.join('&') : '');
+                var url = 'http://127.0.0.1:8124/resources' + (query.length ? '?' + query.join('&') : '');
                 xhr.open('GET', url, true);
                 xhr.timeout = 12000; // The service bounds its port scan to six seconds.
                 xhr.onload = function () {
@@ -364,7 +364,7 @@
             }
             try {
                 xhr = new XMLHttpRequest();
-                xhr.open('GET', 'http://127.0.0.1:8123/cpu', true);
+                xhr.open('GET', 'http://127.0.0.1:8124/cpu', true);
                 xhr.timeout = 2000;
                 xhr.onload = function () {
                     if (settled) return;
@@ -476,7 +476,7 @@
             }
             try {
                 xhr = new XMLHttpRequest();
-                xhr.open('GET', 'http://127.0.0.1:8123' + endpoint, true);
+                xhr.open('GET', 'http://127.0.0.1:8124' + endpoint, true);
                 xhr.timeout = timeoutMs || 5000;
                 xhr.onload = function () {
                     if (xhr.status !== 200) {

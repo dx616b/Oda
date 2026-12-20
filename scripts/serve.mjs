@@ -249,7 +249,7 @@ createServer(async (req, res) => {
         const channel = u.searchParams.get('channel') || '';
         if (!/^[a-z0-9_-]{1,60}$/.test(channel)) { res.writeHead(400).end(); return; }
         await proxyJson(res, 'https://somafm.com/songs/' + encodeURIComponent(channel) + '.json',
-            { 'User-Agent': 'Arn0Plus/0.9.14' });
+            { 'User-Agent': 'Oda/0.9.14' });
         return;
     }
 
@@ -270,7 +270,7 @@ createServer(async (req, res) => {
             target.searchParams.set('limit', String(Number.isInteger(requestedLimit)
                 ? Math.max(1, Math.min(50, requestedLimit)) : 50));
         }
-        await proxyJson(res, target.toString(), { 'User-Agent': 'Arn0Plus/0.9.14' });
+        await proxyJson(res, target.toString(), { 'User-Agent': 'Oda/0.9.14' });
         return;
     }
 
