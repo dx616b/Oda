@@ -60,7 +60,7 @@
             run: function () { window.OdaMigration.importFromArn0(); }
         });
         entries.push({
-            label: 'Delete Oda migration backup',
+            label: 'Discard pending Arn0+ transfer',
             kind: 'danger',
             run: function () { window.OdaMigration.deleteBackup(); }
         });

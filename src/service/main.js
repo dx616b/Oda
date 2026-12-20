@@ -6,6 +6,7 @@ var VetroMemory = null;
 var VetroScreenOff = null;
 var sampleCpu = require('./cpu-total.js').createSampler();
 var systemStats = require('./system-stats.js').createReader();
+require('./migration-channel.js').start('oda');
 
 // Keep Home's local CPU companion independent of Vetro. Load the optional Vetro modules only when
 // a Vetro-backed route is actually requested, so a CPU request never needs Vetro code or connectivity.

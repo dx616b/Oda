@@ -1,12 +1,10 @@
-/* One-time, same-TV Arn0+ → Oda settings transfer through shared Documents storage. */
+/* One-time, same-TV Arn0+ → Oda settings transfer through dynamic companion channels. */
 (function () {
     'use strict';
 
     var PAYLOAD_FORMAT = 'arn0plus-settings';
     var VERSION = 1;
-    var FILE_NAME = 'oda-migration.json';
     var MAX_CLEAR_BYTES = 48 * 1024 * 1024;
-    var MAX_FILE_CHARS = 68 * 1024 * 1024;
     var CONFIG_KEYS = [
         'arn0.prefs.v1',
         'arn0.wallpaper',
@@ -79,112 +77,6 @@
             if (pinBytes > MAX_CLEAR_BYTES) throw new Error('backup-too-large');
         });
         return payload;
-    }
-
-    function fileError() {
-        return new Error('shared-storage-unavailable');
-    }
-
-    function documents(mode) {
-        return new Promise(function (resolve, reject) {
-            if (!window.tizen || !tizen.filesystem || !tizen.filesystem.resolve) {
-                reject(fileError());
-                return;
-            }
-            try {
-                tizen.filesystem.resolve('documents', resolve, function () { reject(fileError()); }, mode);
-            } catch (e) {
-                reject(fileError());
-            }
-        });
-    }
-
-    function resolveOrCreate(dir, name) {
-        return new Promise(function (resolve, reject) {
-            var settled = false;
-            var verificationStarted = false;
-            var timer = null;
-            function finish(callback, value) {
-                if (settled) return;
-                settled = true;
-                if (timer !== null) clearTimeout(timer);
-                callback(value);
-            }
-            function found(file) { finish(resolve, file); }
-            function failed(error) { finish(reject, error || fileError()); }
-            function verifyCreatedFile() {
-                if (settled || verificationStarted) return;
-                verificationStarted = true;
-                if (timer !== null) clearTimeout(timer);
-                timer = setTimeout(function () {
-                    failed(new Error('shared-storage-create-failed'));
-                }, 5000);
-                try {
-                    dir.resolve(name, found, failed);
-                } catch (e) {
-                    failed(e);
-                }
-            }
-            function createFile() {
-                try {
-                    dir.createFile(name, found, verifyCreatedFile);
-                } catch (e) {
-                    verifyCreatedFile();
-                }
-                if (!settled && !verificationStarted) {
-                    timer = setTimeout(verifyCreatedFile, 5000);
-                }
-            }
-            try {
-                dir.resolve(name, found, createFile);
-            } catch (e) {
-                createFile();
-            }
-        });
-    }
-
-    function writeDocument(text) {
-        if (text.length > MAX_FILE_CHARS) return Promise.reject(new Error('backup-too-large'));
-        return documents('rw').then(function (dir) {
-            return resolveOrCreate(dir, FILE_NAME).then(function (file) {
-                return new Promise(function (resolve, reject) {
-                    file.openStream('w', function (stream) {
-                        try {
-                            stream.write(text);
-                            stream.close();
-                            resolve();
-                        } catch (e) {
-                            try { stream.close(); } catch (ignore) { /* closed */ }
-                            reject(fileError());
-                        }
-                    }, function () { reject(fileError()); }, 'UTF-8');
-                });
-            });
-        });
-    }
-
-    function readDocument() {
-        return documents('r').then(function (dir) {
-            return new Promise(function (resolve, reject) {
-                dir.resolve(FILE_NAME, function (file) {
-                    if (Number(file.fileSize) > MAX_FILE_CHARS) {
-                        reject(new Error('backup-too-large'));
-                        return;
-                    }
-                    file.readAsText(resolve, function () { reject(fileError()); }, 'UTF-8');
-                }, function () { reject(new Error('backup-not-found')); });
-            });
-        });
-    }
-
-    function removeDocument() {
-        return documents('rw').then(function (dir) {
-            return new Promise(function (resolve, reject) {
-                dir.resolve(FILE_NAME, function (file) {
-                    file.deleteFile(resolve, function () { reject(fileError()); });
-                }, function () { reject(new Error('backup-not-found')); });
-            });
-        });
     }
 
     function blobToRecord(item) {
@@ -274,10 +166,11 @@
 
     function friendlyMessage(err) {
         var code = err && err.message;
-        if (code === 'backup-not-found') return 'No Oda migration file found in TV Documents.';
-        if (code === 'shared-storage-unavailable') return 'TV-shared Documents is unavailable; keep Arn0+ installed and contact support.';
-        if (code === 'shared-storage-create-failed') return 'The TV created no migration file in shared Documents; keep Arn0+ installed and contact support.';
-        if (code === 'backup-too-large') return 'Backup is too large. Remove some saved pins, then try again.';
+        if (code === 'no-pending-transfer') return 'No pending Arn0+ transfer was found. Prepare it in Arn0+ and retry.';
+        if (code === 'source-companion-unreachable' || code === 'arn0plus-companion-not-found' || code === 'companion-not-found') {
+            return 'Could not find Arn0+ companion on this TV. Keep Arn0+ installed, prepare the transfer, and retry.';
+        }
+        if (code === 'body-too-large' || code === 'backup-too-large') return 'Transfer is too large. Remove some saved pins, then try again.';
         if (code === 'no-settings') return 'No saved Arn0+ settings were found.';
         if (code === 'settings-save-failed') return 'Arn0+ could not save its current settings. Keep the app installed and retry.';
         if (code === 'backup-format') return 'This migration backup is invalid or unsupported.';
@@ -302,16 +195,39 @@
 
     function exportForOda() {
         if (!window.UI || !UI.menu) return;
-        UI.menu('Create Oda migration backup?', [
+        UI.menu('Prepare Oda migration transfer?', [
             { label: 'Cancel', kind: 'action', current: true },
             {
-                label: 'Create unencrypted backup', kind: 'danger', run: function () {
+                label: 'Prepare one-time transfer', kind: 'danger', run: function () {
                     withBusy(collectPayload().then(function (payload) {
-                        return writeDocument(JSON.stringify(payload));
-                    }), 'Backup saved to TV Documents. It is unencrypted; keep it on this TV and import it into Oda now.');
+                        if (!window.CompanionClient) throw new Error('companion-not-found');
+                        return window.CompanionClient.post('arn0plus', '/migration/prepare', payload, 120000);
+                    }), 'Transfer prepared in Arn0+ companion memory. It expires in 10 minutes; import it into Oda now.');
                 }
             }
-        ], { detail: 'This temporary file includes saved passwords, API keys and pinned photos in plain text. Apps with shared-storage access may read it.' });
+        ], { detail: 'Passwords, API keys and pinned photos are sent unencrypted over localhost and held in companion memory for up to 10 minutes. No file is written; other local apps may access the active transfer.' });
+    }
+
+    function fetchTransfer() {
+        if (!window.CompanionClient) return Promise.reject(new Error('companion-not-found'));
+        return window.CompanionClient.discover('arn0plus').then(function (sourcePort) {
+            return window.CompanionClient.post('oda', '/migration/fetch', { sourcePort: sourcePort }, 120000).catch(function (error) {
+                if (String(error && error.message).indexOf('source-companion-unreachable') !== 0) throw error;
+                DevLog.log('Oda companion cannot reach Arn0+ over localhost; trying the Oda web app connection.');
+                return window.CompanionClient.post('arn0plus', '/migration/peek', {}, 120000);
+            }).then(function (payload) {
+                try {
+                    validatePayload(payload);
+                } catch (e) {
+                    throw new Error('backup-format');
+                }
+                return { payload: payload, sourcePort: sourcePort };
+            });
+        });
+    }
+
+    function transferAction(action) {
+        return window.CompanionClient.post('arn0plus', '/migration/' + action, {}, 30000);
     }
 
     function importFromArn0() {
@@ -319,43 +235,45 @@
         UI.menu('Import Arn0+ setup?', [
             { label: 'Cancel', kind: 'action', current: true },
             {
-                label: 'Find backup in Documents', kind: 'action', run: function () {
-                    readDocument().then(function (text) {
-                        if (text.length > MAX_FILE_CHARS) throw new Error('backup-too-large');
-                        var payload;
-                        try { payload = validatePayload(JSON.parse(text)); } catch (e) { throw new Error('backup-format'); }
-                        UI.menu('Import unencrypted backup?', [
+                label: 'Fetch transfer from Arn0+ companion', kind: 'action', run: function () {
+                    UI.busy(fetchTransfer()).then(function (transfer) {
+                        var payload = transfer.payload;
+                        UI.menu('Import unencrypted transfer?', [
                             { label: 'Cancel', kind: 'action', current: true },
                             {
                                 label: 'Import settings', kind: 'danger', run: function () {
                                     withBusy(applyPayload(payload).then(function () {
-                                        return removeDocument().then(function () { return true; }, function () { return false; });
-                                    }), function (deleted) {
-                                        return deleted
-                                            ? 'Imported and removed the temporary backup. Restarting Oda; verify it before removing Arn0+.'
-                                            : 'Imported, but could not delete the backup. Remove it manually after verifying Oda.';
+                                        return transferAction('complete').then(function () { return true; }, function () { return false; });
+                                    }), function (completed) {
+                                        return completed
+                                            ? 'Imported and cleared the one-time transfer. Restarting Oda; verify it before removing Arn0+.'
+                                            : 'Imported, but could not clear the pending transfer. Restart Oda and verify it; Arn0+ remains installed.';
                                     }).then(function (ok) {
                                         if (ok) setTimeout(function () { location.reload(); }, 1200);
                                     });
                                 }
                             }
-                        ], { detail: 'This file contains saved credentials. Import is local to this TV; it is deleted after a successful import.' });
-                    }).catch(toastError);
+                        ], { detail: 'This transfer contains credentials and is unencrypted in memory on this TV. It is cleared after successful import.' });
+                    }, toastError);
                 }
             }
-        ], { detail: 'Choose this after Arn0+ has created the temporary Oda migration file.' });
+        ], { detail: 'Prepare the one-time transfer in Arn0+ first. Both companion services must be running on this TV.' });
     }
 
     function deleteBackup() {
         if (!window.UI || !UI.menu) return;
-        UI.menu('Delete Oda migration backup?', [
+        UI.menu('Discard pending Arn0+ transfer?', [
             { label: 'Cancel', kind: 'action', current: true },
             {
-                label: 'Delete backup', kind: 'danger', run: function () {
-                    withBusy(removeDocument(), 'Migration backup deleted.');
+                label: 'Discard transfer', kind: 'danger', run: function () {
+                    if (!window.CompanionClient) {
+                        toastError(new Error('companion-not-found'));
+                        return;
+                    }
+                    withBusy(transferAction('discard'), 'Pending Arn0+ transfer discarded from companion memory.');
                 }
             }
-        ], { detail: 'Only delete this after confirming Oda has imported your setup.' });
+        ], { detail: 'Removes the one-time transfer from the Arn0+ companion without touching either app’s settings.' });
     }
 
     window.OdaMigrationFormat = {
