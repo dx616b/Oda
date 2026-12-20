@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="tile-clip">
+      <rect x="0" y="0" width="512" height="512" rx="96" ry="96" />
+    </clipPath>
+    <clipPath id="band-clip">
+      <path d="M 256 76 A 180 180 0 1 1 255.99 76 Z M 256 130 A 126 126 0 1 0 256.01 130 Z" fill-rule="evenodd" />
+    </clipPath>
+
+    <!-- Single 30-degree repeat unit for the main Illyrian diamond + chevron band -->
+    <g id="outer-motif">
+      <polygon points="256,82 271,103 256,124 241,103" fill="#F4F1EA" />
+      <polygon points="256,90 264,103 256,116 248,103" fill="#D99B26" />
+      <polyline points="215,86 227,103 215,120" fill="none" stroke="#F4F1EA" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" />
+      <polyline points="297,86 285,103 297,120" fill="none" stroke="#F4F1EA" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" />
+    </g>
+
+    <!-- Single 22.5-degree repeat unit for the inner solar chevron + tick ring -->
+    <g id="inner-motif">
+      <polyline points="249,153 256,142 263,153" fill="none" stroke="#D99B26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="256" y1="158" x2="256" y2="163" stroke="#F4F1EA" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+    </g>
+  </defs>
+
+  <!-- Rounded tile background -->
+  <g clip-path="url(#tile-clip)">
+    <rect width="512" height="512" fill="#121316" />
+
+    <!-- Outer & inner off-white structural borders of the O -->
+    <circle cx="256" cy="256" r="184" fill="none" stroke="#F4F1EA" stroke-width="8" />
+    <circle cx="256" cy="256" r="126" fill="none" stroke="#F4F1EA" stroke-width="8" />
+
+    <!-- Gold base band -->
+    <circle cx="256" cy="256" r="155" fill="none" stroke="#D99B26" stroke-width="50" />
+
+    <!-- 12x repeated Illyrian diamond & chevron band -->
+    <g clip-path="url(#band-clip)">
+      <use href="#outer-motif" transform="rotate(0 256 256)" />
+      <use href="#outer-motif" transform="rotate(30 256 256)" />
+      <use href="#outer-motif" transform="rotate(60 256 256)" />
+      <use href="#outer-motif" transform="rotate(90 256 256)" />
+      <use href="#outer-motif" transform="rotate(120 256 256)" />
+      <use href="#outer-motif" transform="rotate(150 256 256)" />
+      <use href="#outer-motif" transform="rotate(180 256 256)" />
+      <use href="#outer-motif" transform="rotate(210 256 256)" />
+      <use href="#outer-motif" transform="rotate(240 256 256)" />
+      <use href="#outer-motif" transform="rotate(270 256 256)" />
+      <use href="#outer-motif" transform="rotate(300 256 256)" />
+      <use href="#outer-motif" transform="rotate(330 256 256)" />
+    </g>
+
+    <!-- 16x repeated inner solar chevrons -->
+    <g>
+      <use href="#inner-motif" transform="rotate(0 256 256)" />
+      <use href="#inner-motif" transform="rotate(22.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(45 256 256)" />
+      <use href="#inner-motif" transform="rotate(67.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(90 256 256)" />
+      <use href="#inner-motif" transform="rotate(112.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(135 256 256)" />
+      <use href="#inner-motif" transform="rotate(157.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(180 256 256)" />
+      <use href="#inner-motif" transform="rotate(202.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(225 256 256)" />
+      <use href="#inner-motif" transform="rotate(247.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(270 256 256)" />
+      <use href="#inner-motif" transform="rotate(292.5 256 256)" />
+      <use href="#inner-motif" transform="rotate(315 256 256)" />
+      <use href="#inner-motif" transform="rotate(337.5 256 256)" />
+    </g>
+
+    <!-- Innermost solar sunburst dashed ring -->
+    <circle cx="256" cy="256" r="88" fill="none" stroke="#D99B26" stroke-width="5" stroke-dasharray="2.5 5.18" />
+  </g>
+</svg>
