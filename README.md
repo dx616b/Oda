@@ -178,6 +178,35 @@ Every push to `main` builds a WGT. Normal versions also update the rolling prere
 RC versions wait for an explicit tag. Tags such as `v0.9.14-rc.1` publish an opt-in prerelease
 without replacing stable; normal `v*` tags publish stable versioned WGTs.
 
+## Contributors
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/Antierror93"><img src="https://avatars.githubusercontent.com/u/362100033?v=4&size=80" width="80px" height="80px" alt="Antierror93"/><br /><sub><b>Antierror93</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/issues/51" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/bd4"><img src="https://avatars.githubusercontent.com/u/825586?v=4&size=80" width="80px" height="80px" alt="bd4"/><br /><sub><b>bd4</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/pull/47" title="Code">💻</a> <a href="https://github.com/dx616b/arn0-tv/issues/45" title="Bug reports">🐛</a> <a href="https://github.com/dx616b/arn0-tv/issues/123" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/simonthetall"><img src="https://avatars.githubusercontent.com/u/72053092?v=4&size=80" width="80px" height="80px" alt="simonthetall"/><br /><sub><b>simonthetall</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/pull/130" title="Code">💻</a> <a href="https://github.com/dx616b/arn0-tv/issues/117" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="25%"><a href="https://github.com/Termyne"><img src="https://avatars.githubusercontent.com/u/84651591?v=4&size=80" width="80px" height="80px" alt="Termyne"/><br /><sub><b>Termyne</b></sub></a><br /><a href="https://github.com/dx616b/arn0-tv/issues/67" title="Tests">⚠️</a> <a href="https://github.com/dx616b/arn0-tv/issues/96" title="Tests">⚠️</a> <a href="https://github.com/dx616b/arn0-tv/issues/67" title="Bug reports">🐛</a> <a href="https://github.com/dx616b/arn0-tv/issues/96" title="Bug reports">🐛</a></td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <td align="center" size="13px" colspan="4">
+        <img src="https://raw.githubusercontent.com/all-contributors/cli/1b8533af435da9854653492b1327a23a4dbd0a10/assets/logo-small.svg" alt="All Contributors logo: a purple laurel wreath around a star" />
+        <a href="https://all-contributors.js.org/docs/en/bot/usage">Add your contributions</a>
+      </td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
 ## Thanks
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md) for how code, testing and bug-report contributions are credited.
