@@ -7,6 +7,7 @@ Oda installs as a separate app. This guided, same-TV transfer copies your saved 
 - Update Arn0+ **in place** with a build that has **Prepare Oda migration**. Use the same Apps2Samsung listing/signing identity as the existing install. Do not uninstall it or install a second Arn0+ copy; either can leave the old settings behind.
 - Install Oda alongside Arn0+; do not remove Arn0+ yet.
 - The transfer uses the TV's shared **Documents** storage. Confirm this works on your TV before removing Arn0+.
+- No `config.local.js` is needed; Arn0+ saves a snapshot of its current on-TV preferences. A fresh duplicate starts with defaults, so configure it in Settings first if you are testing a copy.
 
 ## Transfer your setup
 

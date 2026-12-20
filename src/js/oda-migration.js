@@ -49,6 +49,15 @@
         return bytes;
     }
 
+    function ensurePrefsSaved(storage, prefs) {
+        if (!storage || !prefs || typeof prefs.save !== 'function' || prefs.save() === false) {
+            throw new Error('settings-save-failed');
+        }
+        var snapshot = storage.getItem('arn0.prefs.v1');
+        if (typeof snapshot !== 'string') throw new Error('settings-save-failed');
+        return snapshot;
+    }
+
     function validatePayload(payload) {
         if (!payload || payload.format !== PAYLOAD_FORMAT || payload.version !== VERSION ||
                 !payload.local || typeof payload.local !== 'object' || Array.isArray(payload.local) ||
@@ -155,6 +164,11 @@
     }
 
     function collectPayload() {
+        try {
+            ensurePrefsSaved(localStorage, window.Prefs);
+        } catch (e) {
+            return Promise.reject(e);
+        }
         var local = {};
         CONFIG_KEYS.forEach(function (key) {
             var value = localStorage.getItem(key);
@@ -224,6 +238,7 @@
         if (code === 'shared-storage-unavailable') return 'TV-shared Documents is unavailable; keep Arn0+ installed and contact support.';
         if (code === 'backup-too-large') return 'Backup is too large. Remove some saved pins, then try again.';
         if (code === 'no-settings') return 'No saved Arn0+ settings were found.';
+        if (code === 'settings-save-failed') return 'Arn0+ could not save its current settings. Keep the app installed and retry.';
         if (code === 'backup-format') return 'This migration backup is invalid or unsupported.';
         if (code === 'pins-unavailable') return 'Saved photos could not be read or restored.';
         return 'Migration failed. Keep Arn0+ installed and try again.';
@@ -303,6 +318,7 @@
 
     window.OdaMigrationFormat = {
         validate: validatePayload,
+        ensurePrefsSaved: ensurePrefsSaved,
         configKeys: CONFIG_KEYS.slice()
     };
     window.OdaMigration = {
