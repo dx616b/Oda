@@ -3,7 +3,7 @@
   "projectOwner": "dx616b",
   "repoType": "github",
   "repoHost": "https://github.com",
-  "files": ["CONTRIBUTORS.md"],
+  "files": ["README.md", "CONTRIBUTORS.md"],
   "imageSize": 80,
   "contributorsPerLine": 4,
   "contributorsSortAlphabetically": true,
