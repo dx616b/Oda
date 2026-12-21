@@ -26,7 +26,7 @@ vm.runInNewContext(pureSource, context);
 
 test('resource details identifies the Oda companion and never requires Vetro', () => {
     assert.equal(context.sourceNote({ ok: true }), 'Source: Oda companion.');
-    assert.match(context.sourceNote({ ok: false, error: 'companion-unreachable' }), /not reachable on port 8124/);
+    assert.match(context.sourceNote({ ok: false, error: 'companion-unreachable' }), /not reachable on its assigned port/);
     assert.match(context.sourceNote({ ok: false, error: 'system-http-404' }), /older than this page/);
     assert.doesNotMatch(source, /includeVetro|vetroResources|Connecting to the Vetro/);
     assert.match(source, /cpuThermal\.classList\.toggle\('hidden', !temperature\)/);

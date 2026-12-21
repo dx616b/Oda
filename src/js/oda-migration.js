@@ -201,7 +201,7 @@
                 label: 'Prepare one-time transfer', kind: 'danger', run: function () {
                     withBusy(collectPayload().then(function (payload) {
                         if (!window.CompanionClient) throw new Error('companion-not-found');
-                        return window.CompanionClient.post('arn0plus', '/migration/prepare', payload, 120000);
+                        return window.CompanionClient.postLocal('arn0plus', '/migration/prepare', payload, 120000);
                     }), 'Transfer prepared in Arn0+ companion memory. It expires in 10 minutes; import it into Oda now.');
                 }
             }
@@ -210,24 +210,50 @@
 
     function fetchTransfer() {
         if (!window.CompanionClient) return Promise.reject(new Error('companion-not-found'));
-        return window.CompanionClient.discover('arn0plus').then(function (sourcePort) {
-            return window.CompanionClient.post('oda', '/migration/fetch', { sourcePort: sourcePort }, 120000).catch(function (error) {
-                if (String(error && error.message).indexOf('source-companion-unreachable') !== 0) throw error;
-                DevLog.log('Oda companion cannot reach Arn0+ over localhost; trying the Oda web app connection.');
-                return window.CompanionClient.post('arn0plus', '/migration/peek', {}, 120000);
-            }).then(function (payload) {
-                try {
-                    validatePayload(payload);
-                } catch (e) {
-                    throw new Error('backup-format');
-                }
-                return { payload: payload, sourcePort: sourcePort };
-            });
+        return window.CompanionClient.discoverAll('arn0plus').then(function (sources) {
+            function trySource(index, lastError) {
+                if (index >= sources.length) return Promise.reject(lastError || new Error('no-pending-transfer'));
+                var source = sources[index];
+                return window.CompanionClient.postAt(source.port, '/migration/peek', {}, 120000).then(function (payload) {
+                    try {
+                        validatePayload(payload);
+                    } catch (e) {
+                        return trySource(index + 1, new Error('backup-format'));
+                    }
+                    return { payload: payload, sourcePort: source.port, sourcePackageId: source.packageId };
+                }, function (error) {
+                    if (error && error.message === 'no-pending-transfer') return trySource(index + 1, error);
+                    if (error && error.status === 404) return trySource(index + 1, error);
+                    if (error && (error.message === 'companion-network-error' || error.message === 'companion-timeout')) {
+                        return trySource(index + 1, error);
+                    }
+                    throw error;
+                });
+            }
+            return trySource(0, null);
         });
     }
 
-    function transferAction(action) {
-        return window.CompanionClient.post('arn0plus', '/migration/' + action, {}, 30000);
+    function transferAction(action, sourcePort) {
+        return window.CompanionClient.postAt(sourcePort, '/migration/' + action, {}, 30000);
+    }
+
+    function discardPendingTransfer() {
+        return window.CompanionClient.discoverAll('arn0plus').then(function (sources) {
+            function trySource(index, lastError) {
+                if (index >= sources.length) return Promise.reject(lastError || new Error('no-pending-transfer'));
+                var source = sources[index];
+                return window.CompanionClient.postAt(source.port, '/migration/peek', {}, 30000).then(function () {
+                    return transferAction('discard', source.port);
+                }).catch(function (error) {
+                    if (error && (error.message === 'no-pending-transfer' || error.status === 404)) {
+                        return trySource(index + 1, error);
+                    }
+                    throw error;
+                });
+            }
+            return trySource(0, null);
+        });
     }
 
     function importFromArn0() {
@@ -243,7 +269,7 @@
                             {
                                 label: 'Import settings', kind: 'danger', run: function () {
                                     withBusy(applyPayload(payload).then(function () {
-                                        return transferAction('complete').then(function () { return true; }, function () { return false; });
+                                        return transferAction('complete', transfer.sourcePort).then(function () { return true; }, function () { return false; });
                                     }), function (completed) {
                                         return completed
                                             ? 'Imported and cleared the one-time transfer. Restarting Oda; verify it before removing Arn0+.'
@@ -270,7 +296,7 @@
                         toastError(new Error('companion-not-found'));
                         return;
                     }
-                    withBusy(transferAction('discard'), 'Pending Arn0+ transfer discarded from companion memory.');
+                    withBusy(discardPendingTransfer(), 'Pending Arn0+ transfer discarded from companion memory.');
                 }
             }
         ], { detail: 'Removes the one-time transfer from the Arn0+ companion without touching either app’s settings.' });

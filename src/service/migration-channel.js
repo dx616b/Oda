@@ -2,7 +2,7 @@
 
 var http = require('http');
 
-var PORT_MIN = 8130;
+var PORT_MIN = 8123;
 var PORT_MAX = 8191;
 var MAX_BODY_BYTES = 68 * 1024 * 1024;
 var TRANSFER_TTL_MS = 10 * 60 * 1000;
@@ -122,7 +122,7 @@ function forwardToSource(port, path, res, origin, returnPayload) {
         }
         var info;
         try { info = JSON.parse(infoBody.toString('utf8')); } catch (e) { info = null; }
-        if (!info || info.role !== 'arn0plus') {
+        if (!info || info.role !== 'arn0plus' || info.kind !== 'main') {
             json(res, 404, { ok: false, reason: 'arn0plus-companion-not-found' }, origin);
             return;
         }
@@ -143,6 +143,79 @@ function forwardToSource(port, path, res, origin, returnPayload) {
             else json(res, 200, { ok: true }, origin);
         });
     });
+}
+
+function createHandler(role) {
+    var pendingPayload = null;
+    var expiresAt = 0;
+    var expiryTimer = null;
+
+    function clearPending() {
+        pendingPayload = null;
+        expiresAt = 0;
+        if (expiryTimer) clearTimeout(expiryTimer);
+        expiryTimer = null;
+    }
+
+    function handle(req, res, origin) {
+        if (role === 'arn0plus' && req.method === 'POST' && req.url === '/migration/prepare') {
+            readBody(req, MAX_BODY_BYTES, function (error, body) {
+                if (error) {
+                    json(res, error.message === 'body-too-large' ? 413 : 400,
+                        { ok: false, reason: error.message }, origin);
+                    return;
+                }
+                var prefix = body.toString('utf8', 0, Math.min(body.length, 256));
+                if (!/^\s*\{\s*"format"\s*:\s*"arn0plus-settings"\s*,\s*"version"\s*:\s*1\s*,/.test(prefix)) {
+                    json(res, 400, { ok: false, reason: 'invalid-migration-payload' }, origin);
+                    return;
+                }
+                clearPending();
+                pendingPayload = body;
+                expiresAt = Date.now() + TRANSFER_TTL_MS;
+                expiryTimer = setTimeout(clearPending, TRANSFER_TTL_MS);
+                json(res, 200, { ok: true, expiresInSeconds: TRANSFER_TTL_MS / 1000 }, origin);
+            });
+            return true;
+        }
+        if (role === 'arn0plus' && req.method === 'POST' && req.url === '/migration/peek') {
+            req.resume();
+            if (!pendingPayload || Date.now() >= expiresAt) {
+                clearPending();
+                json(res, 404, { ok: false, reason: 'no-pending-transfer' }, origin);
+                return true;
+            }
+            rawJson(res, 200, pendingPayload, origin);
+            return true;
+        }
+        if (role === 'arn0plus' && req.method === 'POST' &&
+                (req.url === '/migration/complete' || req.url === '/migration/discard')) {
+            req.resume();
+            clearPending();
+            json(res, 200, { ok: true }, origin);
+            return true;
+        }
+        if (role === 'oda' && req.method === 'POST' &&
+                (req.url === '/migration/fetch' || req.url === '/migration/complete' || req.url === '/migration/discard')) {
+            readBody(req, 2048, function (error, body) {
+                if (error) {
+                    json(res, 400, { ok: false, reason: 'invalid-source-companion' }, origin);
+                    return;
+                }
+                var sourcePort = sourcePortFrom(body);
+                if (sourcePort === null) {
+                    json(res, 400, { ok: false, reason: 'invalid-source-companion' }, origin);
+                    return;
+                }
+                var path = req.url === '/migration/fetch' ? '/migration/peek' : req.url;
+                forwardToSource(sourcePort, path, res, origin, req.url === '/migration/fetch');
+            });
+            return true;
+        }
+        return false;
+    }
+
+    return { handle: handle, close: clearPending };
 }
 
 function listenInRange(server, portMin, portMax) {
@@ -170,17 +243,7 @@ function start(role, options) {
     options = options || {};
     var portMin = options.portMin === undefined ? PORT_MIN : options.portMin;
     var portMax = options.portMax === undefined ? PORT_MAX : options.portMax;
-    var pendingPayload = null;
-    var expiresAt = 0;
-    var expiryTimer = null;
-
-    function clearPending() {
-        pendingPayload = null;
-        expiresAt = 0;
-        if (expiryTimer) clearTimeout(expiryTimer);
-        expiryTimer = null;
-    }
-
+    var channel = createHandler(role);
     var server = http.createServer(function (req, res) {
         var origin = req.headers && req.headers.origin;
         if (!isLoopbackHost(req.headers && req.headers.host) || !allowedOrigin(origin)) {
@@ -199,71 +262,18 @@ function start(role, options) {
             return;
         }
         if (req.method === 'GET' && req.url === '/companion-info') {
-            json(res, 200, { ok: true, role: role, port: server.address() && server.address().port }, origin);
+            json(res, 200, { ok: true, role: role, kind: 'main', port: server.address() && server.address().port }, origin);
             return;
         }
-        if (role === 'arn0plus' && req.method === 'POST' && req.url === '/migration/prepare') {
-            readBody(req, MAX_BODY_BYTES, function (error, body) {
-                if (error) {
-                    json(res, error.message === 'body-too-large' ? 413 : 400,
-                        { ok: false, reason: error.message }, origin);
-                    return;
-                }
-                var prefix = body.toString('utf8', 0, Math.min(body.length, 256));
-                if (!/^\s*\{\s*"format"\s*:\s*"arn0plus-settings"\s*,\s*"version"\s*:\s*1\s*,/.test(prefix)) {
-                    json(res, 400, { ok: false, reason: 'invalid-migration-payload' }, origin);
-                    return;
-                }
-                clearPending();
-                pendingPayload = body;
-                expiresAt = Date.now() + TRANSFER_TTL_MS;
-                expiryTimer = setTimeout(clearPending, TRANSFER_TTL_MS);
-                json(res, 200, { ok: true, expiresInSeconds: TRANSFER_TTL_MS / 1000 }, origin);
-            });
-            return;
-        }
-        if (role === 'arn0plus' && req.method === 'POST' && req.url === '/migration/peek') {
-            req.resume();
-            if (!pendingPayload || Date.now() >= expiresAt) {
-                clearPending();
-                json(res, 404, { ok: false, reason: 'no-pending-transfer' }, origin);
-                return;
-            }
-            rawJson(res, 200, pendingPayload, origin);
-            return;
-        }
-        if (role === 'arn0plus' && req.method === 'POST' &&
-                (req.url === '/migration/complete' || req.url === '/migration/discard')) {
-            req.resume();
-            clearPending();
-            json(res, 200, { ok: true }, origin);
-            return;
-        }
-        if (role === 'oda' && req.method === 'POST' &&
-                (req.url === '/migration/fetch' || req.url === '/migration/complete' || req.url === '/migration/discard')) {
-            readBody(req, 2048, function (error, body) {
-                if (error) {
-                    json(res, 400, { ok: false, reason: 'invalid-source-companion' }, origin);
-                    return;
-                }
-                var sourcePort = sourcePortFrom(body);
-                if (sourcePort === null) {
-                    json(res, 400, { ok: false, reason: 'invalid-source-companion' }, origin);
-                    return;
-                }
-                var path = req.url === '/migration/fetch' ? '/migration/peek' : req.url;
-                forwardToSource(sourcePort, path, res, origin, req.url === '/migration/fetch');
-            });
-            return;
-        }
-        json(res, 404, { ok: false }, origin);
+        if (!channel.handle(req, res, origin)) json(res, 404, { ok: false }, origin);
     });
-    server.on('close', clearPending);
+    server.on('close', channel.close);
     listenInRange(server, portMin, portMax);
     return server;
 }
 
 module.exports = {
+    createHandler: createHandler,
     start: start,
     portMin: PORT_MIN,
     portMax: PORT_MAX,

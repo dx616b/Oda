@@ -6,6 +6,17 @@
 (function () {
     'use strict';
 
+    function localRole() {
+        return window.LAUNCHER_CONFIG && window.LAUNCHER_CONFIG.companionRole || 'arn0plus';
+    }
+
+    function getLocalCompanion(path, timeoutMs) {
+        if (!window.CompanionClient || !window.CompanionClient.getLocal) {
+            return Promise.reject(new Error('companion-client-unavailable'));
+        }
+        return window.CompanionClient.getLocal(localRole(), path, timeoutMs);
+    }
+
     function getProp(aspect) {
         return new Promise(function (resolve) {
             if (!window.tizen || !tizen.systeminfo || typeof tizen.systeminfo.getPropertyValue !== 'function') {
@@ -169,29 +180,18 @@
                 if (settled) return;
                 settled = true;
                 if (timer !== null) clearTimeout(timer);
-                note(reason ? 'not started (' + reason + ')' : '/cpu answered on 8124');
+                note(reason ? 'not started (' + reason + ')' : '/cpu answered on the assigned port');
                 resolve(reason || null);
             }
             function waitUntilReady(remaining, onTimeout) {
                 if (settled) return;
-                var xhr;
-                try {
-                    xhr = new XMLHttpRequest();
-                    xhr.open('GET', 'http://127.0.0.1:8124/cpu', true);
-                    xhr.timeout = 1500;
-                    xhr.onload = function () {
-                        if (xhr.status === 200) finish(null);
-                        else retry();
-                    };
-                    xhr.onerror = retry;
-                    xhr.ontimeout = retry;
-                    xhr.send();
-                } catch (e) { retry(); }
-                function retry() {
+                getLocalCompanion('/cpu', 1500).then(function () {
+                    finish(null);
+                }, function () {
                     if (settled) return;
                     if (remaining <= 1) onTimeout();
                     else timer = setTimeout(function () { waitUntilReady(remaining - 1, onTimeout); }, 1000);
-                }
+                });
             }
             function startLegacyService(afterLaunch) {
                 if (fallbackStarted || settled) return;
@@ -253,55 +253,33 @@
         });
     }
 
-    // The widget cannot read Vetro's monitor route directly. Keep the loopback-only bridge and
-    // allow its bounded port discovery to finish; retry connection failures while it starts.
+    // The widget cannot read Vetro's monitor route directly. Use this install's dynamically assigned
+    // companion port; retry connection failures while the service starts.
     function readVetroResources(force, retries) {
-        return new Promise(function (resolve) {
-            var xhr;
-            var settled = false;
-            function fail(reason, retry) {
-                if (settled) return;
-                settled = true;
-                if (retry && retries > 0) {
+        var configuredPort = configuredVetroPort();
+        var query = [];
+        if (configuredPort) query.push('port=' + configuredPort);
+        if (force) query.push('force=1');
+        var path = '/resources' + (query.length ? '?' + query.join('&') : '');
+        return getLocalCompanion(path, 12000).then(function (payload) {
+            var resources = parseVetroResources(payload);
+            return resources
+                ? { resources: resources, error: null }
+                : { resources: null, error: payload && payload.reason || 'invalid-response' };
+        }, function (error) {
+            var reason = error && error.status
+                ? 'local-http-' + error.status
+                : (error && error.message === 'companion-timeout' ? 'local-service-timeout'
+                    : (error && error.message === 'companion-network-error' ? 'local-service-unreachable'
+                        : (error && error.message || 'local-service-unreachable')));
+            if (!error.status && retries > 0) {
+                return new Promise(function (resolve) {
                     setTimeout(function () {
                         readVetroResources(force, retries - 1).then(resolve);
                     }, 250 * Math.pow(2, 3 - retries));
-                } else resolve({ resources: null, error: reason });
+                });
             }
-            try {
-                xhr = new XMLHttpRequest();
-                var configuredPort = configuredVetroPort();
-                var query = [];
-                if (configuredPort) query.push('port=' + configuredPort);
-                if (force) query.push('force=1');
-                var url = 'http://127.0.0.1:8124/resources' + (query.length ? '?' + query.join('&') : '');
-                xhr.open('GET', url, true);
-                xhr.timeout = 12000; // The service bounds its port scan to six seconds.
-                xhr.onload = function () {
-                    if (settled) return;
-                    if (xhr.status < 200 || xhr.status >= 300) {
-                        fail('local-http-' + xhr.status, false);
-                        return;
-                    }
-                    try {
-                        var payload = JSON.parse(xhr.responseText || '');
-                        var resources = parseVetroResources(payload);
-                        if (!resources) {
-                            fail(payload && payload.reason || 'invalid-response', false);
-                            return;
-                        }
-                        settled = true;
-                        resolve({ resources: resources, error: null });
-                    } catch (e) {
-                        fail('invalid-json', false);
-                    }
-                };
-                xhr.onerror = function () { fail('local-service-unreachable', true); };
-                xhr.ontimeout = function () { fail('local-service-timeout', false); };
-                xhr.send();
-            } catch (e) {
-                fail('local-request-error', false);
-            }
+            return { resources: null, error: reason };
         });
     }
 
@@ -354,42 +332,19 @@
     var cpuStaleServiceLogged = false;
 
     function readCpuTotal(warmRetry) {
-        return new Promise(function (resolve) {
-            var xhr;
-            var settled = false;
-            function finish(result) {
-                if (settled) return;
-                settled = true;
-                resolve(result);
+        return getLocalCompanion('/cpu', 2000).then(function (data) {
+            var companionCpu = parseCompanionCpu(data);
+            if (companionCpu) return { ok: true, value: companionCpu };
+            if (data && data.reason === 'warming-up' && warmRetry) {
+                return new Promise(function (resolve) {
+                    setTimeout(function () { readCpuTotal(false).then(resolve); }, 300);
+                });
             }
-            try {
-                xhr = new XMLHttpRequest();
-                xhr.open('GET', 'http://127.0.0.1:8124/cpu', true);
-                xhr.timeout = 2000;
-                xhr.onload = function () {
-                    if (settled) return;
-                    if (xhr.status !== 200) {
-                        finish({ ok: false, error: 'cpu-http-' + xhr.status });
-                        return;
-                    }
-                    var data;
-                    try { data = JSON.parse(xhr.responseText); }
-                    catch (e) { finish({ ok: false, error: 'cpu-invalid-response' }); return; }
-                    var companionCpu = parseCompanionCpu(data);
-                    if (companionCpu) {
-                        finish({ ok: true, value: companionCpu });
-                    } else if (data && data.reason === 'warming-up' && warmRetry) {
-                        settled = true;
-                        setTimeout(function () { readCpuTotal(false).then(resolve); }, 300);
-                    } else {
-                        finish({ ok: false, error: data && data.reason === 'warming-up'
-                            ? 'cpu-warming-up' : 'cpu-unavailable' });
-                    }
-                };
-                xhr.onerror = function () { finish({ ok: false, error: 'cpu-service-unreachable' }); };
-                xhr.ontimeout = function () { finish({ ok: false, error: 'cpu-service-timeout' }); };
-                xhr.send();
-            } catch (e) { finish({ ok: false, error: 'cpu-request-error' }); }
+            return { ok: false, error: data && data.reason === 'warming-up' ? 'cpu-warming-up' : 'cpu-unavailable' };
+        }, function (error) {
+            var reason = error && error.status ? 'cpu-http-' + error.status
+                : (error && error.message === 'companion-timeout' ? 'cpu-service-timeout' : 'cpu-service-unreachable');
+            return { ok: false, error: reason };
         });
     }
 
@@ -462,42 +417,21 @@
     function requestCompanionSystemStats(retries, endpoint, errorPrefix, timeoutMs) {
         endpoint = endpoint || '/system';
         errorPrefix = errorPrefix || 'system';
-        return new Promise(function (resolve) {
-            var xhr;
-            var settled = false;
-            function finish(result, retry) {
-                if (settled) return;
-                settled = true;
-                if (retry && retries > 0) {
+        return getLocalCompanion(endpoint, timeoutMs || 5000).then(function (payload) {
+            return payload && payload.ok === true ? { ok: true, value: payload } : {
+                ok: false, error: payload && payload.reason || errorPrefix + '-invalid-response'
+            };
+        }, function (error) {
+            if (!error.status && retries > 0) {
+                return new Promise(function (resolve) {
                     setTimeout(function () {
                         requestCompanionSystemStats(retries - 1, endpoint, errorPrefix, timeoutMs).then(resolve);
                     }, 300);
-                } else resolve(result);
+                });
             }
-            try {
-                xhr = new XMLHttpRequest();
-                xhr.open('GET', 'http://127.0.0.1:8124' + endpoint, true);
-                xhr.timeout = timeoutMs || 5000;
-                xhr.onload = function () {
-                    if (xhr.status !== 200) {
-                        finish({ ok: false, error: errorPrefix + '-http-' + xhr.status }, false);
-                        return;
-                    }
-                    try {
-                        var payload = JSON.parse(xhr.responseText || '');
-                        finish(payload && payload.ok === true ? { ok: true, value: payload } : {
-                            ok: false, error: payload && payload.reason || errorPrefix + '-invalid-response'
-                        }, false);
-                    } catch (e) {
-                        finish({ ok: false, error: errorPrefix + '-invalid-json' }, false);
-                    }
-                };
-                xhr.onerror = function () { finish({ ok: false, error: 'companion-unreachable' }, true); };
-                xhr.ontimeout = function () { finish({ ok: false, error: 'companion-timeout' }, true); };
-                xhr.send();
-            } catch (e) {
-                finish({ ok: false, error: errorPrefix + '-request-error' }, false);
-            }
+            return { ok: false, error: error && error.status
+                ? errorPrefix + '-http-' + error.status
+                : (error && error.message === 'companion-timeout' ? 'companion-timeout' : 'companion-unreachable') };
         });
     }
 

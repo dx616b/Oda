@@ -83,11 +83,12 @@ test('unsupported/invalid CPU counters return unavailable rather than a guessed 
 test('local /cpu endpoint samples total CPU without triggering Vetro requests', async t => {
     let vetroRequests = 0;
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
-        .replace('var PORT = 8124;', 'var PORT = 0;');
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = 0;')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = 0;');
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { start() { return { close() {} }; } };
+            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return { request() { vetroRequests++; } };
             if (name === './vetro-screen-off.js') return { run() { vetroRequests++; } };
             if (name === './system-stats.js') return { createReader: () => ({ read: done => done({
@@ -120,15 +121,45 @@ test('local /cpu endpoint samples total CPU without triggering Vetro requests', 
     assert.equal(foreignHost, 403);
 });
 
+test('main companion chooses a free runtime port and identifies its app package', async t => {
+    const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = 0;')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = 0;');
+    const context = {
+        console,
+        __dirname: '/opt/usr/apps/kBn5NKgoTy/service',
+        process: { env: { AUL_ROOT_PATH: '/usr/apps/org.tizen.chromium-efl' } },
+        require(name) {
+            if (name === './migration-channel.js') return { createHandler: () => ({ handle() { return false; } }) };
+            if (name === './vetro-memory.js') return { request() {} };
+            if (name === './vetro-screen-off.js') return { run() {}, wake() {} };
+            if (name === './system-stats.js') return { createReader: () => ({ read: done => done({}) }) };
+            if (name === './cpu-total.js') return { createSampler: () => () => ({}) };
+            return require(name);
+        }
+    };
+    vm.runInNewContext(source, context);
+    await once(context.server, 'listening');
+    t.after(() => new Promise(resolve => { context.server.close(resolve); context.server.closeAllConnections(); }));
+    const response = await fetch(`http://127.0.0.1:${context.server.address().port}/companion-info`);
+    const info = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(info.kind, 'main');
+    assert.ok(['arn0plus', 'oda'].includes(info.role));
+    assert.equal(info.packageId, 'kBn5NKgoTy');
+    assert.equal(info.port, context.server.address().port);
+});
+
 test('local /system serves extended companion readings without loading Vetro modules', async t => {
     let vetroLoads = 0;
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
-        .replace('var PORT = 8124;', 'var PORT = 0;');
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = 0;')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = 0;');
     const readings = { loadAverage: { ok: true, value: [1, 2, 3] } };
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { start() { return { close() {} }; } };
+            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js' || name === './vetro-screen-off.js') {
                 vetroLoads++;
                 throw new Error('Vetro modules must stay unloaded for local system readings');
@@ -158,11 +189,12 @@ test('local /system serves extended companion readings without loading Vetro mod
 test('local Vetro status route checks the Shard without switching off the screen', async t => {
     const statuses = [];
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
-        .replace('var PORT = 8124;', 'var PORT = 0;');
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = 0;')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = 0;');
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { start() { return { close() {} }; } };
+            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return {
                 normalizePort(value) { return value ? Number(value) : 0; }, requestProcesses() {}
             };
@@ -193,11 +225,12 @@ test('local Vetro process route is on-demand, validates the port and returns onl
         processes: [{ name: 'video-player', appId: 'Samsung.Video', rssBytes: 300, cpuPercent: 45 }]
     };
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
-        .replace('var PORT = 8124;', 'var PORT = 0;');
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = 0;')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = 0;');
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { start() { return { close() {} }; } };
+            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return {
                 normalizePort(value) {
                     if (value === undefined || value === null || value === '') return 0;
@@ -236,12 +269,13 @@ test('local POST /screen-off runs the Vetro rule, answers with the reason, and r
     const runs = [];
     const wakes = [];
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
-        .replace('var PORT = 8124;', 'var PORT = 0;');
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = 0;')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = 0;');
     let outcome = null;
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { start() { return { close() {} }; } };
+            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return { request() {}, normalizePort: value => (value ? Number(value) : 0) };
             if (name === './vetro-screen-off.js') return {
                 run(port, done) { runs.push(port); done(outcome); },

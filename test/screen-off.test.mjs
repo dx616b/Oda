@@ -10,21 +10,28 @@ function setup({ screenOff = true, vetroEnabled = true, vetroPort, startService 
     const logs = [];
     const requests = [];
     const documentHandlers = {};
-    class XHR {
-        open(method, url) { this.method = method; this.url = url; requests.push(this); }
-        send() {
-            Promise.resolve().then(() => {
-                const r = typeof response === 'function' ? response(this) : response;
-                if (r === 'error') this.onerror();
-                else if (r === 'timeout') this.ontimeout();
-                else { this.status = r.status; this.responseText = r.body; this.onload(); }
+    const CompanionClient = {
+        postLocal(role, path, body, timeout) {
+            const request = { method: 'POST', url: 'http://127.0.0.1:8137' + path, role, body, timeout };
+            requests.push(request);
+            return Promise.resolve().then(() => {
+                const result = typeof response === 'function' ? response(request) : response;
+                if (result === 'error') throw new Error('companion-network-error');
+                if (result === 'timeout') throw new Error('companion-timeout');
+                if (result.status < 200 || result.status >= 300) {
+                    const error = new Error('companion-http-' + result.status);
+                    error.status = result.status;
+                    throw error;
+                }
+                return JSON.parse(result.body);
             });
         }
-    }
+    };
     const ctx = vm.createContext({
         DevLog: { log: m => logs.push(m) },
         Prefs: { get: () => ({ screensaver: { screenOff }, vetro: { enabled: vetroEnabled, port: vetroPort } }) },
-        XMLHttpRequest: XHR,
+        CompanionClient,
+        LAUNCHER_CONFIG: { companionRole: 'oda' },
         Promise,
         document: { addEventListener: (type, handler) => { documentHandlers[type] = handler; } },
         SystemInfo: startService ? { startService: () => Promise.resolve(null) } : undefined
@@ -52,12 +59,12 @@ test('it only does anything when the setting is on', async () => {
     await flush();
     assert.equal(on.requests.length, 1);
     assert.equal(on.requests[0].method, 'POST');
-    assert.equal(on.requests[0].url, 'http://127.0.0.1:8124/screen-off');
+    assert.equal(on.requests[0].url, 'http://127.0.0.1:8137/screen-off');
     assert.deepEqual([...on.logs], ['Screen off via Vetro: ok; press any remote button to turn the screen on']);
     on.wakeKey();
     await flush(); await flush();
     assert.equal(on.requests[1].method, 'POST');
-    assert.equal(on.requests[1].url, 'http://127.0.0.1:8124/screen-wake');
+    assert.equal(on.requests[1].url, 'http://127.0.0.1:8137/screen-wake');
     on.wakeKey();
     await flush();
     assert.equal(on.requests.length, 2, 'only the first delivered key notifies Vetro');
@@ -78,10 +85,10 @@ test('the configured Vetro port is passed on', async () => {
     f.ScreenOff.request();
     await flush();
     await flush();
-    assert.equal(f.requests[0].url, 'http://127.0.0.1:8124/screen-off?port=9010');
+    assert.equal(f.requests[0].url, 'http://127.0.0.1:8137/screen-off?port=9010');
     f.wakeKey();
     await flush(); await flush();
-    assert.equal(f.requests[1].url, 'http://127.0.0.1:8124/screen-wake?port=9010');
+    assert.equal(f.requests[1].url, 'http://127.0.0.1:8137/screen-wake?port=9010');
 });
 
 test('every failure is logged in words, and tells the user what is missing', async () => {
