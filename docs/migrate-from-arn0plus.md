@@ -19,4 +19,4 @@ Oda installs as a separate app. This guided, same-TV transfer copies your saved 
 
 The temporary file is not uploaded or encrypted, and shared Documents may be readable by other apps on the TV. Oda removes it after successful import; if import fails, Arn0+ remains unchanged so you can retry. Temporary caches, app scans, and current playback state are not transferred. Vetro's Shard is installed separately: Oda uses the **Oda** Shard, so enable it in Vetro before using screen-off.
 
-The end-to-end transfer and automatic file cleanup were confirmed on a Samsung QE55Q77DATXXH. Other Samsung TV models still need validation. If Documents access or import fails, leave Arn0+ installed and report your TV model, Tizen version, and Oda/Arn0+ versions.
+The end-to-end settings transfer, pinned-picture restore, and automatic file cleanup were confirmed on a Samsung QE55Q77DATXXH using the `kBn5` test copy. Other Samsung TV models still need validation. If Documents access or import fails, leave Arn0+ installed and report your TV model, Tizen version, and Oda/Arn0+ versions.
