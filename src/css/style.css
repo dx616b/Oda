@@ -1906,6 +1906,10 @@ html.tiles-compact .quick-home-badge {
     color: rgba(255, 170, 160, 0.9);
 }
 
+.setting-row-disabled {
+    opacity: 0.35;
+}
+
 .setting-row.focused {
     background: var(--fg);
     color: var(--bg);
