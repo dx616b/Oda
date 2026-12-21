@@ -1,7 +1,28 @@
 # Arn0+
 
-A quieter home screen for Samsung Tizen TVs: clock, your apps, your consoles — plus live photos,
-weather, curated radio, and optional Navidrome music.
+## One launcher, many ways to make the TV yours
+
+A customizable home screen and ambient screensaver for Samsung Tizen TVs: your photos, music,
+weather, and go-to apps, all controlled by remote. Put your own memories on screen, keep music
+playing, or pare Home back to the shortcuts you use every day.
+
+- **Your photos, your soundtrack:** show an Immich album in the screensaver while Navidrome or
+  Subsonic plays a playlist or random tracks. You can also listen to SomaFM, search Radio Browser,
+  play your own streams, or browse music on USB.
+- **A fresh background, your way:** choose Bing, NASA APOD, Wikimedia, Wallhaven, Unsplash, or
+  Immich. Pick Wallhaven topics, let **Mix** rotate across enabled sources, pin pictures you love,
+  and exclude ones you don't want to see again.
+- **A cleaner Home:** hide rows you don't use and leave **Quick Picks** for favorite apps, USB drives,
+  playlists, and HDMI consoles. Arrange up to 23 shortcuts for fast access.
+- **TV resources without root:** see CPU, RAM, and storage on Home, or open Resource details for
+  process, network, and temperature readings. The local companion handles these; Vetro can
+  optionally add app-aware process attribution.
+- **An OLED-conscious screensaver:** photos pan or zoom while the clock drifts independently,
+  alongside captions, weather, and music. The optional **Keep TV screen saver away** workaround
+  was confirmed on one Samsung S90H ([details](docs/oled-screensaver.md)); results may vary by model.
+- **Screen off, sound on:** after the screensaver fades to black, Vetro and the Arn0+ Shard can turn
+  off the panel while music continues. This optional feature requires the Shard's root `exec`
+  permission in Vetro.
 
 | Apps + Quick picks | Apps + Consoles |
 | --- | --- |
@@ -32,6 +53,8 @@ Remove passwords, tokens, API keys, and private links from logs and screenshots 
 
 Confirmed bugs and feature requests are tracked in [GitHub Issues](https://github.com/dx616b/arn0-tv/issues).
 
+Arn0+ is a community-driven fork of [NelsonEU's Arn0 TV](https://github.com/NelsonEU/arn0-tv). There is always more to build: ideas, reproducible bug reports, hardware testing, and pull requests are welcome.
+
 ## Install on a TV
 
 ### Apps2Samsung catalog (recommended)
@@ -51,18 +74,6 @@ Setup and recovery notes: [docs/setup-tv.md](docs/setup-tv.md).
 
 1. Download the latest **[release `.wgt`](https://github.com/dx616b/arn0-tv/releases/latest)**
 2. Apps2Samsung → **Custom WGT** (signs on install)
-
-## Features
-
-- **Home** — clock, apps, and a lower shelf for HDMI consoles or customizable Quick picks; normal remote
-- **Live backgrounds** — Bing, NASA APOD, Wikimedia, Wallhaven (SFW), Unsplash, Immich shared album, or **Mix**
-  (Mix Mode Off = one source; On = multi-select roster). Wallhaven can use several topics at once and leaves out
-  anime and people pictures unless a topic asks for them.
-- **Photo shelf** — pin Live stills, temporary “Use now”, hide bundled wallpapers
-- **Weather** — current + week (Open-Meteo); auto-detect or search a city
-- **Music** — **Radio Browser**, **SomaFM**, custom streams, or Navidrome / Subsonic (random tracks or a playlist)
-- **System resources** — Optional Home CPU/RAM/storage readings; Resource details ranks top processes by CPU and RAM using Arn0+ locally, with optional Vetro-backed app attribution and local fallback.
-- **Screen saver** — pan / portrait zoom, captions, weather, music, and a drifting clock; browse radio stations from its Music menu. The opt-in **Keep TV screen saver away** OLED workaround was confirmed on one Samsung S90H ([details](docs/oled-screensaver.md)). Optional **Screen off** uses Vetro and the Arn0+ Shard to turn off the panel after the saver goes black.
 
 ## Navigate the launcher
 
