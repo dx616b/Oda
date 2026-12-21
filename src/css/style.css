@@ -1085,6 +1085,16 @@ html.tiles-compact #home.home-apps-multi .input .port {
     object-fit: contain;
 }
 
+/* Enlarge Oda's circular emblem while clipping away the icon's square background. */
+.tile-oda-icon .icon {
+    top: -6%;
+    left: -6%;
+    width: 112%;
+    height: 112%;
+    -webkit-clip-path: circle(34% at 50% 50%);
+    clip-path: circle(34% at 50% 50%);
+}
+
 .all-tile,
 .add-tile {
     background: rgba(255, 255, 255, 0.12);
