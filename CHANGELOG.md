@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Migration
+- Add an Arn0+ settings import flow for moving configuration and saved photos into Oda through a temporary same-TV Documents file; hardware validation is still required.
+
 ## 0.9.20
 
 ### Home

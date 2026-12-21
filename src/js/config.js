@@ -16,6 +16,7 @@
  * HDMI port the TV reports until the user edits the consoles row (then prefs.inputs).
  */
 window.LAUNCHER_CONFIG = {
+    companionRole: 'oda',
     apps: [
         // Live TV / antenna-cable channels. Pin by id so the consumer filter cannot hide it.
         // On your TV, confirm the id in All apps (Yellow) if the tile is missing.
@@ -31,7 +32,8 @@ window.LAUNCHER_CONFIG = {
         { id: 'org.tizen.primevideo', label: 'Prime Video' },
         { id: 'MCmYXNxgcu.DisneyPlus', label: 'Disney+' },
         { id: 'com.samsung.tv.aria-video', label: 'Apple TV' },
-        { match: 'moonlight', label: 'Moonlight' }
+        { match: 'moonlight', label: 'Moonlight' },
+        { id: 'Arn0Lnchr0.Launcher', label: 'Arn0+' }
     ],
 
     // Home lists every HDMI the TV reports until the user edits the row (then prefs.inputs).

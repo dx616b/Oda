@@ -13,8 +13,7 @@
 (function () {
     'use strict';
 
-    var ENDPOINT = 'http://127.0.0.1:8124';
-    var TIMEOUT_MS = 18000;     // 6 s discovery plus the companion's 10 s Shard request deadline
+    var TIMEOUT_MS = 18000;     // dynamic companion lookup plus the Shard request deadline
     var SHARD = 'Oda';
 
     var MESSAGES = {
@@ -56,36 +55,20 @@
     }
 
     function send(path, callback) {
-        var xhr;
-        var settled = false;
-        function finish(reason) {
-            if (settled) return;
-            settled = true;
-            callback(reason || null);
+        var role = window.LAUNCHER_CONFIG && window.LAUNCHER_CONFIG.companionRole || 'oda';
+        var port = configuredPort();
+        var route = path + (port ? '?port=' + port : '');
+        if (!window.CompanionClient || !window.CompanionClient.postLocal) {
+            callback('local-service-unreachable');
+            return;
         }
-        try {
-            xhr = new XMLHttpRequest();
-            var port = configuredPort();
-            xhr.open('POST', ENDPOINT + path + (port ? '?port=' + port : ''), true);
-            xhr.timeout = TIMEOUT_MS;
-            xhr.onload = function () {
-                if (xhr.status < 200 || xhr.status >= 300) {
-                    finish('local-http-' + xhr.status);
-                    return;
-                }
-                try {
-                    var result = JSON.parse(xhr.responseText || '');
-                    finish(result && result.ok ? null : (result && result.reason) || 'invalid-response');
-                } catch (e) {
-                    finish('invalid-response');
-                }
-            };
-            xhr.onerror = function () { finish('local-service-unreachable'); };
-            xhr.ontimeout = function () { finish('local-service-timeout'); };
-            xhr.send();
-        } catch (e) {
-            finish('local-request-error');
-        }
+        window.CompanionClient.postLocal(role, route, {}, TIMEOUT_MS).then(function (result) {
+            callback(result && result.ok ? null : (result && result.reason) || 'invalid-response');
+        }, function (error) {
+            if (error && error.status) callback('local-http-' + error.status);
+            else if (error && error.message === 'companion-timeout') callback('local-service-timeout');
+            else callback('local-service-unreachable');
+        });
     }
 
     // callback(reason) is optional; reason is null when the Shard turned the screen off.

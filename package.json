@@ -1,6 +1,6 @@
 {
   "name": "oda-tv-launcher",
-  "version": "0.9.20",
+  "version": "1.0.0",
   "private": true,
   "description": "Customizable home screen and ambient screensaver for Samsung Tizen TVs",
   "engines": {

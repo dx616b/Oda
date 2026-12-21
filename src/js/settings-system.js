@@ -211,7 +211,7 @@
         var message = reason === 'system-http-404'
             ? 'Companion is older than this page; restart the TV after installing the update'
             : (reason === 'companion-timeout' ? 'Companion diagnostic request timed out'
-                : 'Companion is not reachable on port 8124');
+                : 'Companion is not reachable on its assigned port');
         return message + ' (' + reason + ').';
     }
 

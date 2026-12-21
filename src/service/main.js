@@ -2,6 +2,7 @@
 
 var http = require('http');
 var url = require('url');
+var path = require('path');
 var VetroMemory = null;
 var VetroScreenOff = null;
 var sampleCpu = require('./cpu-total.js').createSampler();
@@ -13,7 +14,20 @@ function loadVetroModules() {
     if (!VetroMemory) VetroMemory = require('./vetro-memory.js');
     if (!VetroScreenOff) VetroScreenOff = require('./vetro-screen-off.js');
 }
-var PORT = 8124;
+var PORT_MIN = 8123;
+var PORT_MAX = 8191;
+var APP_ROLE = 'oda';
+var APP_PACKAGE_ID = '';
+try {
+    var appRoot = typeof __dirname === 'string' ? path.resolve(__dirname, '..') : '';
+    if (appRoot) APP_PACKAGE_ID = path.basename(appRoot);
+    if (!APP_PACKAGE_ID && typeof process !== 'undefined' && process.env && process.env.AUL_ROOT_PATH) {
+        APP_PACKAGE_ID = path.basename(process.env.AUL_ROOT_PATH);
+    }
+    if (!APP_PACKAGE_ID && typeof process !== 'undefined' && process.env && process.env.AUL_APPID) {
+        APP_PACKAGE_ID = String(process.env.AUL_APPID).replace(/\.(svc|Launcher)$/, '');
+    }
+} catch (ignore) { /* tests and non-Tizen shells may not expose app identity */ }
 var CACHE_MS = 5000;
 var cache = {};
 var pending = {};
@@ -64,6 +78,27 @@ function allowedOrigin(origin) {
     return !origin || origin === 'null' || !/^https?:\/\//i.test(origin);
 }
 
+function listenInRange(server, port) {
+    function tryPort(candidate) {
+        function failed(error) {
+            server.removeListener('listening', ready);
+            if (error && error.code === 'EADDRINUSE' && candidate < PORT_MAX) {
+                tryPort(candidate + 1);
+                return;
+            }
+            console.error('Local companion could not bind:', error && error.message);
+        }
+        function ready() {
+            server.removeListener('error', failed);
+            console.log('Local companion listening on 127.0.0.1:' + server.address().port);
+        }
+        server.once('error', failed);
+        server.once('listening', ready);
+        server.listen(candidate, '127.0.0.1');
+    }
+    tryPort(port);
+}
+
 var server = http.createServer(function (req, res) {
     var origin = req.headers && req.headers.origin;
     if (!isLoopbackHost(req.headers && req.headers.host) || !allowedOrigin(origin)) {
@@ -85,6 +120,11 @@ var server = http.createServer(function (req, res) {
         return;
     }
     var parsed = url.parse(String(req.url || ''), true);
+    if (req.method === 'GET' && parsed.pathname === '/companion-info') {
+        json(res, 200, { ok: true, role: APP_ROLE, kind: 'main',
+            packageId: APP_PACKAGE_ID, port: server.address() && server.address().port }, origin);
+        return;
+    }
     if (req.method === 'POST' && parsed.pathname === '/screen-off') {
         // Asks Vetro's "Oda" Shard to turn the screen off; see vetro-screen-off.js.
         loadVetroModules();
@@ -179,7 +219,4 @@ var server = http.createServer(function (req, res) {
     });
 });
 
-server.on('error', function (error) {
-    console.error('Oda resource bridge could not listen:', error && error.message);
-});
-server.listen(PORT, '127.0.0.1');
+listenInRange(server, PORT_MIN);
