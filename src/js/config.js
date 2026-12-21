@@ -32,7 +32,8 @@ window.LAUNCHER_CONFIG = {
         { id: 'org.tizen.primevideo', label: 'Prime Video' },
         { id: 'MCmYXNxgcu.DisneyPlus', label: 'Disney+' },
         { id: 'com.samsung.tv.aria-video', label: 'Apple TV' },
-        { match: 'moonlight', label: 'Moonlight' }
+        { match: 'moonlight', label: 'Moonlight' },
+        { id: 'OdaTVApp00.Launcher', label: 'Oda' }
     ],
 
     // Home lists every HDMI the TV reports until the user edits the row (then prefs.inputs).
