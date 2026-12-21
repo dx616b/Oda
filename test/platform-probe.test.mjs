@@ -58,15 +58,35 @@ test('a throwing native API getter cannot leave the busy indicator stuck', () =>
 test('shared Documents probe creates, reads, and removes only a temporary marker file', async () => {
     let contents = '';
     let deleted = false;
+    let createdName = '';
+    let streamClosed = false;
     const file = {
-        openStream(mode, success) {
+        fullPath: 'documents/probe.tmp',
+        openStream(mode, success, failure, encoding) {
             assert.equal(mode, 'w');
-            success({ write(value) { contents = value; }, close() {} });
+            assert.equal(encoding, 'UTF-8');
+            success({ write(value) { contents = value; }, close() { streamClosed = true; } });
         },
-        readAsText(success) { success(contents); },
-        deleteFile(success) { deleted = true; success(); }
+        readAsText(success) { assert.equal(streamClosed, true); success(contents); }
     };
-    const directory = { createFile(name, success) { assert.match(name, /^oda-migration-probe-/); success(file); } };
+    const directory = {
+        createFile(name) {
+            assert.equal(arguments.length, 1, 'File.createFile is synchronous, not callback-based');
+            assert.match(name, /^oda-migration-probe-/);
+            createdName = name;
+            return file;
+        },
+        resolve(name) {
+            assert.equal(arguments.length, 1, 'File.resolve is synchronous');
+            assert.equal(name, createdName);
+            return file;
+        },
+        deleteFile(path, success) {
+            assert.equal(path, file.fullPath, 'delete using the parent directory and full path');
+            deleted = true;
+            success();
+        }
+    };
     const tizen = { filesystem: { resolve(location, success, failure, mode) {
         assert.equal(location, 'documents');
         assert.equal(mode, 'rw');
@@ -78,6 +98,34 @@ test('shared Documents probe creates, reads, and removes only a temporary marker
     assert.equal(deleted, true);
     assert.ok(f.logs.some(line => line.includes('documents read/write probe: PASS')));
     assert.equal(f.busy(), 0);
+});
+
+test('probe reports a synchronous createFile failure without waiting for a callback', async () => {
+    const f = setup({ filesystem: { resolve(location, success) {
+        success({ createFile() { throw { name: 'IOError', message: 'write denied' }; } });
+    } } });
+    await f.ctx.PlatformProbe.actions()[1].run();
+    assert.ok(f.logs.some(line => line.includes('create temporary file (documents): IOError: write denied')));
+    assert.equal(f.busy(), 0);
+});
+
+test('probe removes its marker through the parent directory after a write failure', async () => {
+    let deleted = false;
+    const file = {
+        fullPath: 'documents/probe.tmp',
+        openStream(mode, success, failure) { failure({ name: 'IOError', message: 'write failed' }); }
+    };
+    const f = setup({ filesystem: { resolve(location, success) {
+        success({
+            createFile() { return file; },
+            resolve() { return file; },
+            deleteFile(path, done) { assert.equal(path, file.fullPath); deleted = true; done(); }
+        });
+    } } });
+    await f.ctx.PlatformProbe.actions()[1].run();
+    assert.equal(deleted, true);
+    assert.equal(f.busy(), 0);
+    assert.ok(f.logs.some(line => line.includes('write failed')));
 });
 
 test('shared Documents probe logs the native resolve error for Lab diagnosis', async () => {
@@ -92,11 +140,13 @@ test('shared Documents probe logs the native resolve error for Lab diagnosis', a
 });
 
 test('shared Documents probe times out a native call and releases the Lab busy state', async () => {
-    const tizen = { filesystem: { resolve(location, success) { success({ createFile() {} }); } } };
-    let timers = 0;
-    const f = setup(tizen, { setTimeout(callback) { timers++; if (timers === 2) callback(); return timers; }, clearTimeout() {} });
+    const tizen = { filesystem: { resolve() {} } };
+    const f = setup(tizen, {
+        setTimeout(callback) { queueMicrotask(callback); return 1; },
+        clearTimeout() {}
+    });
     await f.ctx.PlatformProbe.actions()[1].run();
-    assert.ok(f.logs.some(line => line.includes('create temporary file (documents): starting')));
+    assert.ok(f.logs.some(line => line.includes('resolve documents (rw): starting')));
     assert.ok(f.logs.some(line => line.includes('timed out after 15 seconds')));
     assert.equal(f.busy(), 0);
 });

@@ -167,7 +167,8 @@
         var name = 'oda-migration-probe-' + location.replace(/[^a-z0-9-]/gi, '-') + '-' + Date.now() + '.tmp';
         var marker = 'arn0-oda-storage-probe';
         var file = null;
-        log('--- ' + location + ' read/write probe start ---');
+        var parent = null;
+        log('--- ' + location + ' read/write probe v2 (correct File API) start ---');
         UI.busyShow();
         var result = filesystemCall('resolve ' + location + ' (rw)', function (ok, fail) {
             if (!window.tizen || !tizen.filesystem || !tizen.filesystem.resolve) {
@@ -176,16 +177,19 @@
             }
             tizen.filesystem.resolve(location, ok, fail, 'rw');
         }).then(function (directory) {
-            return filesystemCall('create temporary file (' + location + ')', function (ok, fail) {
-                directory.createFile(name, ok, fail);
-            }).catch(function (error) {
-                log('  createFile did not complete; checking whether the file exists: ' + errText(error));
-                return filesystemCall('resolve created file (' + location + ')', function (ok, fail) {
-                    directory.resolve(name, ok, fail);
-                });
+            parent = directory;
+            return filesystemCall('create temporary file (' + location + ')', function (ok) {
+                file = directory.createFile(name);
+                if (!file || !file.fullPath) throw new Error('createFile returned no File');
+                ok(file);
             });
-        }).then(function (created) {
-            file = created;
+        }).then(function () {
+            return filesystemCall('resolve created file (' + location + ')', function (ok) {
+                var resolved = parent.resolve(name);
+                if (!resolved || resolved.fullPath !== file.fullPath) throw new Error('resolved file mismatch');
+                ok();
+            });
+        }).then(function () {
             return filesystemCall('write temporary file (' + location + ')', function (ok, fail) {
                 file.openStream('w', function (stream) {
                     try {
@@ -206,7 +210,7 @@
             if (text !== marker) throw new Error('readback did not match');
             log('  readback: verified');
             return filesystemCall('delete temporary file (' + location + ')', function (ok, fail) {
-                file.deleteFile(ok, fail);
+                parent.deleteFile(file.fullPath, ok, fail);
             });
         }).then(function () {
             file = null;
@@ -219,7 +223,7 @@
                 return;
             }
             return filesystemCall('cleanup temporary file (' + location + ')', function (ok, fail) {
-                file.deleteFile(ok, fail);
+                parent.deleteFile(file.fullPath, ok, fail);
             }).catch(function (cleanupError) {
                 log('  cleanup also failed: ' + errText(cleanupError));
             }).then(function () {
