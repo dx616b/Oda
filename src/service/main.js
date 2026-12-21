@@ -7,8 +7,6 @@ var VetroMemory = null;
 var VetroScreenOff = null;
 var sampleCpu = require('./cpu-total.js').createSampler();
 var systemStats = require('./system-stats.js').createReader();
-var MigrationChannel = require('./migration-channel.js');
-var migrationChannel = MigrationChannel.createHandler('arn0plus');
 
 // Keep Home's local CPU companion independent of Vetro. Load the optional Vetro modules only when
 // a Vetro-backed route is actually requested, so a CPU request never needs Vetro code or connectivity.
@@ -127,7 +125,6 @@ var server = http.createServer(function (req, res) {
             packageId: APP_PACKAGE_ID, port: server.address() && server.address().port }, origin);
         return;
     }
-    if (migrationChannel.handle(req, res, origin)) return;
     if (req.method === 'POST' && parsed.pathname === '/screen-off') {
         // Asks Vetro's "Arn0+" Shard to turn the screen off; see vetro-screen-off.js.
         loadVetroModules();

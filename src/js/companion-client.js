@@ -70,10 +70,6 @@
         });
     }
 
-    function discover(role) {
-        return discoverAll(role).then(function (items) { return items[0].port; });
-    }
-
     function discoverLocal(role) {
         var packageId = currentPackageId();
         return discoverAll(role).then(function (items) {
@@ -82,8 +78,10 @@
                     if (items[i].packageId === packageId) return items[i].port;
                 }
             }
-            if (items.length) return items[0].port;
-            throw new Error('local-companion-not-found');
+            // Some Tizen runtimes expose only a generic package id ("wgt"). Never choose
+            // arbitrarily when multiple same-role companions are visible.
+            if (items.length === 1) return items[0].port;
+            throw new Error('local-companion-identity-unavailable');
         });
     }
 
@@ -117,14 +115,12 @@
         });
     }
 
-    function request(role, path, method, body, timeoutMs, localOnly) {
-        var locate = localOnly ? discoverLocal(role) : discover(role);
-        return locate.then(function (port) {
+    function request(role, path, method, body, timeoutMs) {
+        return discoverLocal(role).then(function (port) {
             return requestAt(port, method, path, body, timeoutMs).catch(function (error) {
                 if (error.status) throw error;
                 delete cache[role];
-                var retry = localOnly ? discoverLocal(role) : discover(role);
-                return retry.then(function (newPort) {
+                return discoverLocal(role).then(function (newPort) {
                     return requestAt(newPort, method, path, body, timeoutMs);
                 });
             });
@@ -132,15 +128,9 @@
     }
 
     window.CompanionClient = {
-        discover: discover,
-        discoverAll: discoverAll,
         discoverLocal: discoverLocal,
-        getLocal: function (role, path, timeoutMs) { return request(role, path, 'GET', null, timeoutMs, true); },
-        postLocal: function (role, path, body, timeoutMs) { return request(role, path, 'POST', body, timeoutMs, true); },
-        get: function (role, path, timeoutMs) { return request(role, path, 'GET', null, timeoutMs, false); },
-        post: function (role, path, body, timeoutMs) { return request(role, path, 'POST', body, timeoutMs, false); },
-        getAt: function (port, path, timeoutMs) { return requestAt(port, 'GET', path, null, timeoutMs); },
-        postAt: function (port, path, body, timeoutMs) { return requestAt(port, 'POST', path, body, timeoutMs); },
+        getLocal: function (role, path, timeoutMs) { return request(role, path, 'GET', null, timeoutMs); },
+        postLocal: function (role, path, body, timeoutMs) { return request(role, path, 'POST', body, timeoutMs); },
         portMin: PORT_MIN,
         portMax: PORT_MAX
     };
