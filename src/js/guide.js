@@ -312,12 +312,7 @@
         beginStep();
     }
 
-    function hide() {
-        active = false;
-        completing = false;
-        returning = false;
-        clearInterval(pollTimer);
-        clearTimeout(doneTimer);
+    function resetKeys() {
         clearTimeout(leftTimer);
         leftTimer = null;
         leftDown = false;
@@ -328,6 +323,15 @@
         backAtHome = false;
         backInSaver = false;
         backInRearrange = false;
+    }
+
+    function hide() {
+        active = false;
+        completing = false;
+        returning = false;
+        clearInterval(pollTimer);
+        clearTimeout(doneTimer);
+        resetKeys();
         pollTimer = null;
         if (card) card.classList.add('hidden');
     }
@@ -538,6 +542,11 @@
         if (!card) return;
         window.addEventListener('keydown', onKeyDown, true);
         window.addEventListener('keyup', onKeyUp, true);
+        window.addEventListener('blur', resetKeys);
+        window.addEventListener('pagehide', resetKeys);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) resetKeys();
+        });
     }
 
     window.Guide = {

@@ -31,7 +31,11 @@ function setup({ stored = null } = {}) {
     card.offsetHeight = 200;
     state.focusRect = null;
     const ctx = vm.createContext({
-        document: { querySelector: () => (state.focusRect ? { getBoundingClientRect: () => state.focusRect } : null) },
+        document: {
+            hidden: false,
+            querySelector: () => (state.focusRect ? { getBoundingClientRect: () => state.focusRect } : null),
+            addEventListener: (name, fn) => { listeners['document:' + name] = fn; }
+        },
         localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
         setTimeout: fn => { timeouts.set(++nextId, fn); return nextId; },
         clearTimeout: id => timeouts.delete(id),
@@ -77,7 +81,11 @@ function setup({ stored = null } = {}) {
         timeouts.clear();
         queued.forEach(fn => fn());
     }
-    return { Guide: ctx.Guide, state, prefs, card, store, toasts, key, settle, listenersUp, fireTimers };
+    return {
+        Guide: ctx.Guide, state, prefs, card, store, toasts, key, settle, listenersUp, fireTimers,
+        blur: () => listeners.blur(),
+        hideDocument: () => { ctx.document.hidden = true; listeners['document:visibilitychange'](); }
+    };
 }
 
 const ids = g => g.steps.map(s => s.id);
@@ -418,6 +426,35 @@ test('Back on Home skips a step; holding Left opens tour options', () => {
     assert.equal(heldLeft.key(37, { repeat: false }).stopped, true, 'held Left repeats are swallowed after opening options');
     heldLeft.listenersUp(37);
     assert.deepEqual([...heldLeft.state.menu.options.map(o => o.label)], ['Keep going', 'Skip this step', 'End tour']);
+});
+
+test('held tour keys reset when the app blurs or is hidden', () => {
+    const blur = setup();
+    goTo(blur, 'move');
+    blur.key(37);
+    blur.blur();
+    blur.fireTimers();
+    assert.equal(blur.state.menu, undefined, 'a pending hold must not open the menu after blur');
+    blur.key(37);
+    blur.fireTimers();
+    assert.equal(blur.state.menu.title, 'Guided tour', 'a new hold still works after blur');
+
+    const hidden = setup();
+    goTo(hidden, 'move');
+    hidden.key(37);
+    hidden.hideDocument();
+    hidden.fireTimers();
+    assert.equal(hidden.state.menu, undefined, 'a pending hold must not open while hidden');
+
+    const back = setup();
+    goTo(back, 'move');
+    back.key(10009);
+    back.blur();
+    back.state.view = 'settings';
+    back.key(10009);
+    back.listenersUp(10009);
+    assert.equal(back.state.view, 'home', 'Back after blur uses the current view, not stale key state');
+    assert.match(stepText(back), /Move around/, 'the stale Home Back must not skip the step');
 });
 
 test('a short Back in a subview navigates back, while typing is left alone', () => {
