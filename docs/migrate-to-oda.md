@@ -11,4 +11,4 @@ Oda installs alongside Arn0+ so you can verify the new app before removing the o
 
 The temporary backup is **not encrypted** and contains saved passwords/API keys and pinned-photo data. It stays on the TV and is deleted after a successful import; shared Documents may be readable by other apps. Do not copy or share the file. Oda uses a separate Vetro Shard, so enable the Oda Shard in Vetro before using screen-off.
 
-**TV validation required:** Shared Documents access and a full transfer still need confirmation on supported Samsung TV models before this flow is recommended for general use.
+**TV validation:** The end-to-end transfer and automatic file cleanup were confirmed on a Samsung QE55Q77DATXXH. Other Samsung TV models still need validation before this flow is recommended generally.
