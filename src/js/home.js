@@ -381,6 +381,7 @@
 
     function tileFace(item, deferIcon) {
         var tile = el('div', 'tile');
+        if (item && item.id === 'OdaTVApp00.Launcher') tile.classList.add('tile-oda-icon');
         if (item.brand) {
             tile.style.background = glassBg(item.brand.bg);
             if (item.brand.text) {

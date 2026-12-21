@@ -99,7 +99,7 @@ Open **Settings** by holding **▲** on Home. It’s one scrollable list; **How 
 | **Background & Screen saver** | Background, Screen saver, saved pins; Restore bundled photos and Excluded Live photos when available |
 | **Music & Radio** | Music settings: Radio, custom streams, Navidrome / Subsonic, playback, volume |
 | **System** | Resource details, Vetro integration, Navigation sound, TV Settings, Samsung Home |
-| **Advanced** | Refresh app list, Lab, reset settings |
+| **Advanced** | Refresh app list, Prepare Oda migration, Lab, reset settings |
 
 Settings open directly from the list. **Top Home layout** reorders Clock and Weather and controls visibility for Clock, Weather, Music, and Resource usage. **Background** holds wallpaper and Live-source options.
 
@@ -165,6 +165,8 @@ The **Dev logs** Vetro Shard is available as `dev-logs-<version>.vplugin` in the
 **Developer mode → Install from a file**, then enable it under **Shards**. It requires Vetro's
 `exec` permission and only collects logs when you explicitly prepare an export. Review the archive
 before sharing; it can contain device and app logs.
+
+Moving to Oda? Follow the [migration guide](docs/migrate-to-oda.md), and keep Arn0+ installed until Oda is verified.
 
 ## Develop
 

@@ -1,6 +1,7 @@
 /*
- * Read-only Lab diagnostics, included in all builds: reports the platform APIs exposed by this TV.
- * State-changing power experiments live separately in platform-probe-experimental.js (local only).
+ * Lab diagnostics, included in all builds: reports exposed APIs and tests shared Documents access.
+ * The storage check creates, reads, and deletes one temporary marker file; power experiments live
+ * separately in platform-probe-experimental.js (local only).
  *
  * It enumerates rather than assuming. Samsung's web API surface is split between the standard
  * `tizen.*` namespace and Samsung's own `webapis.*`, the documentation covers several firmware
@@ -134,6 +135,106 @@
         log('--- platform probe end ---');
     }
 
+    function filesystemCall(stage, invoke) {
+        return new Promise(function (resolve, reject) {
+            var settled = false;
+            var timer = setTimeout(function () {
+                failed(new Error('timed out after 15 seconds'));
+            }, 15000);
+            function finish(callback, value) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                callback(value);
+            }
+            function failed(error) {
+                finish(reject, new Error(stage + ': ' + errText(error)));
+            }
+            log('  ' + stage + ': starting');
+            try {
+                invoke(function (value) {
+                    if (settled) return;
+                    log('  ' + stage + ': ok');
+                    finish(resolve, value);
+                }, failed);
+            } catch (error) {
+                failed(error);
+            }
+        });
+    }
+
+    function probeFileLocation(location) {
+        var name = 'oda-migration-probe-' + location.replace(/[^a-z0-9-]/gi, '-') + '-' + Date.now() + '.tmp';
+        var marker = 'arn0-oda-storage-probe';
+        var file = null;
+        var parent = null;
+        log('--- ' + location + ' read/write probe v2 (correct File API) start ---');
+        UI.busyShow();
+        var result = filesystemCall('resolve ' + location + ' (rw)', function (ok, fail) {
+            if (!window.tizen || !tizen.filesystem || !tizen.filesystem.resolve) {
+                fail(new Error('Tizen filesystem API unavailable'));
+                return;
+            }
+            tizen.filesystem.resolve(location, ok, fail, 'rw');
+        }).then(function (directory) {
+            parent = directory;
+            return filesystemCall('create temporary file (' + location + ')', function (ok) {
+                file = directory.createFile(name);
+                if (!file || !file.fullPath) throw new Error('createFile returned no File');
+                ok(file);
+            });
+        }).then(function () {
+            return filesystemCall('resolve created file (' + location + ')', function (ok) {
+                var resolved = parent.resolve(name);
+                if (!resolved || resolved.fullPath !== file.fullPath) throw new Error('resolved file mismatch');
+                ok();
+            });
+        }).then(function () {
+            return filesystemCall('write temporary file (' + location + ')', function (ok, fail) {
+                file.openStream('w', function (stream) {
+                    try {
+                        stream.write(marker);
+                        stream.close();
+                        ok();
+                    } catch (error) {
+                        try { stream.close(); } catch (ignore) { /* closed */ }
+                        fail(error);
+                    }
+                }, fail, 'UTF-8');
+            });
+        }).then(function () {
+            return filesystemCall('read temporary file (' + location + ')', function (ok, fail) {
+                file.readAsText(ok, fail, 'UTF-8');
+            });
+        }).then(function (text) {
+            if (text !== marker) throw new Error('readback did not match');
+            log('  readback: verified');
+            return filesystemCall('delete temporary file (' + location + ')', function (ok, fail) {
+                parent.deleteFile(file.fullPath, ok, fail);
+            });
+        }).then(function () {
+            file = null;
+            log(location + ' read/write probe: PASS; temporary file deleted');
+            UI.toast(location + ' read/write works — see Lab log');
+        }).catch(function (error) {
+            log(location + ' read/write probe: FAILED ' + errText(error));
+            if (!file) {
+                UI.toast(location + ' test failed — see Lab log');
+                return;
+            }
+            return filesystemCall('cleanup temporary file (' + location + ')', function (ok, fail) {
+                parent.deleteFile(file.fullPath, ok, fail);
+            }).catch(function (cleanupError) {
+                log('  cleanup also failed: ' + errText(cleanupError));
+            }).then(function () {
+                UI.toast(location + ' test failed — see Lab log');
+            });
+        }).then(function () {
+            UI.busyHide();
+        });
+        return result;
+    }
+
     function probeApis() {
         UI.busyShow();
         try {
@@ -150,7 +251,11 @@
     window.PlatformProbe = {
         actions: function () {
             return [
-                { label: 'Platform probe: what APIs this TV exposes', run: probeApis }
+                { label: 'Platform probe: what APIs this TV exposes', run: probeApis },
+                { label: 'Test shared Documents read/write', run: function () { return probeFileLocation('documents'); } },
+                { label: 'Test shared Downloads read/write', run: function () { return probeFileLocation('downloads'); } },
+                { label: 'Test private storage write (control)', run: function () { return probeFileLocation('wgt-private'); } },
+                { label: 'Test private temp storage (control)', run: function () { return probeFileLocation('wgt-private-tmp'); } }
             ];
         }
     };
