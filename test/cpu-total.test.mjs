@@ -88,7 +88,6 @@ test('local /cpu endpoint samples total CPU without triggering Vetro requests', 
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return { request() { vetroRequests++; } };
             if (name === './vetro-screen-off.js') return { run() { vetroRequests++; } };
             if (name === './system-stats.js') return { createReader: () => ({ read: done => done({
@@ -130,7 +129,6 @@ test('main companion chooses a free runtime port and identifies its app package'
         __dirname: '/opt/usr/apps/kBn5NKgoTy/service',
         process: { env: { AUL_ROOT_PATH: '/usr/apps/org.tizen.chromium-efl' } },
         require(name) {
-            if (name === './migration-channel.js') return { createHandler: () => ({ handle() { return false; } }) };
             if (name === './vetro-memory.js') return { request() {} };
             if (name === './vetro-screen-off.js') return { run() {}, wake() {} };
             if (name === './system-stats.js') return { createReader: () => ({ read: done => done({}) }) };
@@ -150,6 +148,51 @@ test('main companion chooses a free runtime port and identifies its app package'
     assert.equal(info.port, context.server.address().port);
 });
 
+test('two main companions skip occupied ports and do not expose migration endpoints', async t => {
+    const occupied = http.createServer((req, res) => res.end('unrelated service'));
+    occupied.listen(0, '127.0.0.1');
+    await once(occupied, 'listening');
+    t.after(() => new Promise(resolve => occupied.close(resolve)));
+    const firstPort = occupied.address().port;
+    const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
+        .replace('var PORT_MIN = 8123;', 'var PORT_MIN = ' + firstPort + ';')
+        .replace('var PORT_MAX = 8191;', 'var PORT_MAX = ' + Math.min(firstPort + 10, 65535) + ';');
+    const ports = [];
+    for (const packageId of ['FirstApp00', 'SecondApp0']) {
+        const context = {
+            console,
+            __dirname: '/opt/usr/apps/' + packageId + '/service',
+            require(name) {
+                if (name === './system-stats.js') return { createReader: () => ({}) };
+                if (name === './cpu-total.js') return { createSampler: () => () => ({}) };
+                return require(name);
+            }
+        };
+        vm.runInNewContext(source, context);
+        t.after(() => new Promise(resolve => { context.server.close(resolve); context.server.closeAllConnections(); }));
+        await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('companion did not bind a free port')), 5000);
+            context.server.once('listening', () => { clearTimeout(timer); resolve(); });
+        });
+        const port = context.server.address().port;
+        assert.notEqual(port, firstPort);
+        assert.equal(ports.includes(port), false);
+        ports.push(port);
+        const base = `http://127.0.0.1:${port}`;
+        const info = await (await fetch(base + '/companion-info')).json();
+        assert.equal(info.packageId, packageId);
+        assert.equal(info.port, port);
+        for (const route of ['prepare', 'peek', 'fetch', 'complete', 'discard']) {
+            const response = await fetch(base + '/migration/' + route, { method: 'POST', body: '{}' });
+            assert.equal(response.status, 405, 'migration route must not be handled');
+            await response.text();
+        }
+        const response = await fetch(base + '/migration/peek');
+        assert.equal(response.status, 404);
+        await response.text();
+    }
+});
+
 test('local /system serves extended companion readings without loading Vetro modules', async t => {
     let vetroLoads = 0;
     const source = readFileSync(new URL('../src/service/main.js', import.meta.url), 'utf8')
@@ -159,7 +202,6 @@ test('local /system serves extended companion readings without loading Vetro mod
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js' || name === './vetro-screen-off.js') {
                 vetroLoads++;
                 throw new Error('Vetro modules must stay unloaded for local system readings');
@@ -194,7 +236,6 @@ test('local Vetro status route checks the Shard without switching off the screen
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return {
                 normalizePort(value) { return value ? Number(value) : 0; }, requestProcesses() {}
             };
@@ -230,7 +271,6 @@ test('local Vetro process route is on-demand, validates the port and returns onl
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return {
                 normalizePort(value) {
                     if (value === undefined || value === null || value === '') return 0;
@@ -275,7 +315,6 @@ test('local POST /screen-off runs the Vetro rule, answers with the reason, and r
     const context = {
         console,
         require(name) {
-            if (name === './migration-channel.js') return { createHandler() { return { handle() { return false; } }; } };
             if (name === './vetro-memory.js') return { request() {}, normalizePort: value => (value ? Number(value) : 0) };
             if (name === './vetro-screen-off.js') return {
                 run(port, done) { runs.push(port); done(outcome); },
