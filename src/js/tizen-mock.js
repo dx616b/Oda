@@ -8,12 +8,13 @@
     if (window.tizen) return;
     window.__TIZEN_MOCK__ = true;
 
-    function app(id, name, show) {
-        return { id: id, name: name, show: show !== false, iconPath: '', categories: [], packageId: id.split('.')[0] };
+    function app(id, name, show, iconPath) {
+        return { id: id, name: name, show: show !== false, iconPath: iconPath || '', categories: [], packageId: id.split('.')[0] };
     }
 
     var apps = [
         app('Arn0Lnchr0.Launcher', 'Arn0 Launcher'),
+        app('OdaTVApp00.Launcher', 'Oda', true, 'img/oda-icon-preview.png'),
         app('com.samsung.tv.coba.livetv', 'Live TV'),
         app('org.tizen.tv-viewer', 'TV Viewer'),
         app('xvvl3S1TT1.TizenTubeStandalone', 'TizenTube'),

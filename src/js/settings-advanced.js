@@ -54,6 +54,11 @@
                 }
             });
         }
+        entries.push({
+            label: 'Prepare Oda migration',
+            kind: 'action',
+            run: function () { window.OdaMigration.exportForOda(); }
+        });
         entries.push({ label: 'Lab', run: function () { UI.show('lab'); } });
         entries.push({
             label: 'Reset all settings',
