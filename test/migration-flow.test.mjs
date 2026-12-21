@@ -20,41 +20,37 @@ function copy(value) {
 }
 
 function createTransferChannel() {
+    const pendingByPort = { 8130: null, 8132: null };
+    const sourcePorts = [
+        { role: 'arn0plus', kind: 'main', packageId: 'Arn0Lnchr0', port: 8130 },
+        { role: 'arn0plus', kind: 'main', packageId: 'kBn5NKgoTy', port: 8132 }
+    ];
+    function postAt(port, path, body) {
+        if (path === '/migration/prepare') {
+            pendingByPort[port] = copy(body);
+            return Promise.resolve({ ok: true, expiresInSeconds: 600 });
+        }
+        if (path === '/migration/peek') {
+            return pendingByPort[port]
+                ? Promise.resolve(copy(pendingByPort[port]))
+                : Promise.reject(new Error('no-pending-transfer'));
+        }
+        if (path === '/migration/complete' || path === '/migration/discard') {
+            pendingByPort[port] = null;
+            return Promise.resolve({ ok: true });
+        }
+        return Promise.reject(new Error('route-not-found'));
+    }
     return {
-        pending: null,
-        expired: false,
-        failOdaFetch: false,
+        pendingByPort,
         client() {
-            var channel = this;
             return {
-                discover: target => Promise.resolve(target === 'arn0plus' ? 8130 : 8131),
-                post(target, path, body) {
-                    if (target === 'arn0plus' && path === '/migration/prepare') {
-                        if (channel.expired) return Promise.reject(new Error('companion-not-found'));
-                        channel.pending = copy(body);
-                        return Promise.resolve({ ok: true, expiresInSeconds: 600 });
-                    }
-                    if (target === 'arn0plus' && (path === '/migration/peek' || path === '/migration/complete' || path === '/migration/discard')) {
-                        if (path === '/migration/peek') {
-                            return channel.pending
-                                ? Promise.resolve(copy(channel.pending))
-                                : Promise.reject(new Error('no-pending-transfer'));
-                        }
-                        channel.pending = null;
-                        return Promise.resolve({ ok: true });
-                    }
-                    if (target === 'oda' && path === '/migration/fetch') {
-                        if (channel.failOdaFetch) return Promise.reject(new Error('source-companion-unreachable: EHOSTUNREACH'));
-                        return channel.pending
-                            ? Promise.resolve(copy(channel.pending))
-                            : Promise.reject(new Error('no-pending-transfer'));
-                    }
-                    if (target === 'oda' && (path === '/migration/complete' || path === '/migration/discard')) {
-                        channel.pending = null;
-                        return Promise.resolve({ ok: true });
-                    }
-                    return Promise.reject(new Error('route-not-found'));
-                }
+                discover: () => Promise.resolve(8130),
+                discoverAll: role => Promise.resolve(role === 'arn0plus' ? sourcePorts : []),
+                discoverLocal: () => Promise.resolve(8132),
+                postLocal(role, path, body) { return postAt(8132, path, body); },
+                postAt,
+                post() { return Promise.reject(new Error('unused companion service hop')); }
             };
         }
     };
@@ -124,14 +120,14 @@ test('export snapshots current preferences and places a one-time transfer in com
     app.window.OdaMigration.exportForOda();
     assert.equal(app.pending.length, 1);
     await app.pending[0];
-    assert.equal(transfer.pending.format, 'arn0plus-settings');
-    assert.equal(JSON.parse(transfer.pending.local['arn0.prefs.v1']).wallpaper.mode, 'live');
+    assert.equal(transfer.pendingByPort[8132].format, 'arn0plus-settings');
+    assert.equal(JSON.parse(transfer.pendingByPort[8132].local['arn0.prefs.v1']).wallpaper.mode, 'live');
     assert.equal(app.toasts.at(-1), 'Transfer prepared in Arn0+ companion memory. It expires in 10 minutes; import it into Oda now.');
 });
 
 test('Oda imports a companion transfer, restores settings, and acknowledges it', async () => {
     const transfer = createTransferChannel();
-    transfer.pending = {
+    transfer.pendingByPort[8132] = {
         format: 'arn0plus-settings',
         version: 1,
         createdAt: '2026-12-20T00:00:00.000Z',
@@ -153,14 +149,14 @@ test('Oda imports a companion transfer, restores settings, and acknowledges it',
         wallpaper: { mode: 'photo', photo: 'coast' }
     });
     assert.equal(JSON.parse(app.storage.getItem('arn0.subsonic.creds.v1')).password, 'secret');
-    assert.equal(transfer.pending, null);
+    assert.equal(transfer.pendingByPort[8132], null);
     assert.equal(app.window.reloaded, true);
 });
 
-test('Oda web app falls back to the discovered Arn0+ companion when companion-to-companion TCP is blocked', async () => {
+test('Oda finds the Arn0+ test copy among multiple companion instances by pending transfer', async () => {
     const transfer = createTransferChannel();
     transfer.failOdaFetch = true;
-    transfer.pending = {
+    transfer.pendingByPort[8132] = {
         format: 'arn0plus-settings',
         version: 1,
         createdAt: '2026-12-20T00:00:00.000Z',
@@ -173,7 +169,8 @@ test('Oda web app falls back to the discovered Arn0+ companion when companion-to
     app.window.OdaMigration.importFromArn0();
     await app.pending[0];
     assert.ok(app.menus.includes('Import unencrypted transfer?'));
-    assert.ok(transfer.pending, 'handoff remains available until import is acknowledged');
+    assert.ok(transfer.pendingByPort[8132], 'handoff remains available until import is acknowledged');
+    assert.equal(transfer.pendingByPort[8130], null, 'the unrelated primary instance stays untouched');
 });
 
 test('export includes a bounded reason when the TV rejects pin storage access', async () => {

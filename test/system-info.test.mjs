@@ -99,7 +99,29 @@ function loadSystemInfo(vetroPayload, memoryStatus = 'NORMAL', vetroPort = 0, op
         };
     }
     const Prefs = { get: () => ({ vetro: { enabled: options.vetroEnabled !== false, port: vetroPort } }) };
-    const window = { tizen, Prefs, __TIZEN_MOCK__: options.preview === true };
+    const CompanionClient = {
+        getLocal(role, path, timeout) {
+            return new Promise((resolve, reject) => {
+                const xhr = new FakeXHR();
+                xhr.open('GET', 'http://127.0.0.1:8137' + path, true);
+                xhr.timeout = timeout;
+                xhr.onload = () => {
+                    if (xhr.status < 200 || xhr.status >= 300) {
+                        const error = new Error('companion-http-' + xhr.status);
+                        error.status = xhr.status;
+                        reject(error);
+                        return;
+                    }
+                    try { resolve(JSON.parse(xhr.responseText || '')); }
+                    catch (e) { reject(new Error('companion-invalid-json')); }
+                };
+                xhr.onerror = () => reject(new Error('companion-network-error'));
+                xhr.ontimeout = () => reject(new Error('companion-timeout'));
+                xhr.send();
+            });
+        }
+    };
+    const window = { tizen, Prefs, CompanionClient, LAUNCHER_CONFIG: { companionRole: 'arn0plus' }, __TIZEN_MOCK__: options.preview === true };
     if (options.wrtService) {
         window.arn0Service = function (id) {
             this.start = () => {
@@ -113,6 +135,7 @@ function loadSystemInfo(vetroPayload, memoryStatus = 'NORMAL', vetroPort = 0, op
         window,
         tizen,
         Prefs,
+        CompanionClient,
         XMLHttpRequest: FakeXHR,
         setTimeout: (callback, delay) => setTimeout(callback, Math.min(delay, 1)),
         clearTimeout,
@@ -260,7 +283,7 @@ test('system snapshot uses Vetro RAM figures when the local bridge responds', as
     assert.equal(snapshot.vetroResources.frequencyMHz, 1600);
     assert.equal(snapshot.vetroResources.network[0].name, 'eth0');
     assert.equal(requests[0].method, 'GET');
-    assert.equal(requests[0].url, 'http://127.0.0.1:8123/resources');
+    assert.equal(requests[0].url, 'http://127.0.0.1:8137/resources');
 });
 
 test('system snapshot passes a saved custom Vetro port to the local bridge', async () => {
@@ -269,7 +292,7 @@ test('system snapshot passes a saved custom Vetro port to the local bridge', asy
         resources: { memory: { totalBytes: 4 * 1024 ** 3, availableBytes: 1024 ** 3 } }
     }, 'NORMAL', 9005);
     await SystemInfo.snapshot({ includeVetro: true, forceVetro: true });
-    assert.equal(requests[0].url, 'http://127.0.0.1:8123/resources?port=9005&force=1');
+    assert.equal(requests[0].url, 'http://127.0.0.1:8137/resources?port=9005&force=1');
 });
 
 test('default snapshot uses the TV readings without polling Vetro', async () => {
@@ -326,9 +349,9 @@ test('Tizen web-service API starts the companion and waits for /cpu readiness', 
     assert.deepEqual(launches, []);
     assert.deepEqual(events, ['wrt-start:Arn0Lnchr0.svc', 'request', 'request']);
     assert.ok(logs.includes('Companion: starting Arn0Lnchr0.svc with wrt:service'));
-    assert.ok(logs.includes('Companion: /cpu answered on 8123'));
+    assert.ok(logs.includes('Companion: /cpu answered on the assigned port'));
     assert.deepEqual(requests.map(request => request.url), [
-        'http://127.0.0.1:8123/cpu', 'http://127.0.0.1:8123/resources?port=9005'
+        'http://127.0.0.1:8137/cpu', 'http://127.0.0.1:8137/resources?port=9005'
     ]);
     assert.equal(snapshot.vetroResources.memory.totalBytes, 1000);
 });
@@ -354,7 +377,7 @@ test('bridge connection retries preserve the custom port while the service start
     assert.equal(snapshot.vetroMemory.availableBytes, 500);
     assert.deepEqual(launches, ['Arn0Lnchr0.svc']);
     assert.equal(requests.length, 3);
-    assert.ok(requests.every(request => request.url === 'http://127.0.0.1:8123/resources?port=9100&force=1'));
+    assert.ok(requests.every(request => request.url === 'http://127.0.0.1:8137/resources?port=9100&force=1'));
 });
 
 test('missing installed service is reported instead of silently appearing as TV resources', async () => {
@@ -410,7 +433,7 @@ test('Home requests all-core CPU without invoking the Vetro resource endpoint', 
     assert.equal(snap.memorySource, 'companion');
     assert.equal(snap.storageSource, 'companion');
     assert.equal(snap.vetroResources, null);
-    assert.deepEqual(requests.map(request => request.url), ['http://127.0.0.1:8123/cpu']);
+    assert.deepEqual(requests.map(request => request.url), ['http://127.0.0.1:8137/cpu']);
     assert.deepEqual(launches, []);
 });
 
@@ -425,7 +448,7 @@ test('Lab Home companion stats probe reports CPU, RAM and storage from the local
     ]);
     const action = SystemInfo.actions()[0];
     await action.run();
-    assert.deepEqual(requests.map(request => request.url), ['http://127.0.0.1:8123/cpu']);
+    assert.deepEqual(requests.map(request => request.url), ['http://127.0.0.1:8137/cpu']);
     assert.ok(logs.includes('  CPU -> load=0.375, cores=4'));
     assert.ok(logs.includes('  RAM -> available=2.0 KB / 4.0 KB'));
     assert.ok(logs.includes('  Storage -> free=8.0 KB / 16.0 KB (/opt)'));
@@ -450,7 +473,7 @@ test('Lab process visibility probe reports readable process counters and top RSS
     const action = SystemInfo.actions().find(item => item.label === 'Companion process visibility probe');
     assert.ok(action);
     await action.run();
-    assert.deepEqual(requests.map(request => request.url), ['http://127.0.0.1:8123/process-probe']);
+    assert.deepEqual(requests.map(request => request.url), ['http://127.0.0.1:8137/process-probe']);
     assert.ok(logs.includes('  other processes -> 12 visible; checked 12; CPU counters 8; RAM status 5'));
     assert.ok(logs.includes('  top RSS process -> video-player: 40.0 MB, CPU 3.2%'));
     assert.ok(logs.includes('  app IDs not inspected; only process names and RSS are read'));
@@ -468,7 +491,7 @@ test('optional Vetro process rankings use the configured port without changing l
     assert.equal(result.source, 'vetro');
     assert.deepEqual(JSON.parse(JSON.stringify(result.value.value)), processData);
     assert.deepEqual(requests.map(request => request.url), [
-        'http://127.0.0.1:8123/vetro-processes?port=9100'
+        'http://127.0.0.1:8137/vetro-processes?port=9100'
     ]);
 });
 
@@ -483,8 +506,8 @@ test('optional Vetro process failure falls back to the local process scan', asyn
     assert.equal(result.vetroError, 'vetro-not-found');
     assert.deepEqual(JSON.parse(JSON.stringify(result.value.value)), localProcesses.value);
     assert.deepEqual(requests.map(request => request.url), [
-        'http://127.0.0.1:8123/vetro-processes',
-        'http://127.0.0.1:8123/process-probe'
+        'http://127.0.0.1:8137/vetro-processes',
+        'http://127.0.0.1:8137/process-probe'
     ]);
 });
 
@@ -497,7 +520,7 @@ test('Vetro connection check uses the central port and never contacts Vetro whil
         ok: true, value: { ok: true, state: 'unknown', version: '0.1.2' }
     });
     assert.deepEqual(active.requests.map(request => request.url), [
-        'http://127.0.0.1:8123/vetro-status?port=9100'
+        'http://127.0.0.1:8137/vetro-status?port=9100'
     ]);
 
     const disabled = loadSystemInfo(null, 'NORMAL', 0, { vetroEnabled: false });
@@ -511,7 +534,7 @@ test('disabled Vetro rankings silently use the local process scan without making
     const result = await f.SystemInfo.processVisibility('vetro');
     assert.equal(result.source, 'local-fallback');
     assert.equal(result.vetroError, 'vetro-disabled');
-    assert.deepEqual(f.requests.map(request => request.url), ['http://127.0.0.1:8123/process-probe']);
+    assert.deepEqual(f.requests.map(request => request.url), ['http://127.0.0.1:8137/process-probe']);
 });
 
 test('Lab companion stats probe reports a failed /cpu request', async () => {
@@ -561,7 +584,7 @@ test('Home starts its own lightweight CPU service when it is not already reachab
     const snap = await SystemInfo.snapshot({ includeCpuTotal: true });
     assert.equal(snap.cpu.value.load, 0.25);
     assert.deepEqual(launches, ['Arn0Lnchr5.svc']);
-    assert.ok(requests.every(request => request.url === 'http://127.0.0.1:8123/cpu'));
+    assert.ok(requests.every(request => request.url === 'http://127.0.0.1:8137/cpu'));
 });
 
 test('Home retries with the packaged service after an old upgrade-time service returns 404 for /cpu', async () => {

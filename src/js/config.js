@@ -16,6 +16,7 @@
  * HDMI port the TV reports until the user edits the consoles row (then prefs.inputs).
  */
 window.LAUNCHER_CONFIG = {
+    companionRole: 'arn0plus',
     apps: [
         // Live TV / antenna-cable channels. Pin by id so the consumer filter cannot hide it.
         // On your TV, confirm the id in All apps (Yellow) if the tile is missing.
