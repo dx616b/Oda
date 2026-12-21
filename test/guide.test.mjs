@@ -38,8 +38,9 @@ function setup({ stored = null } = {}) {
         setInterval: () => ++nextId,
         clearInterval: () => {},
         UI: {
-            KEY: { ENTER: 13 }, $: id => (id === 'stage' ? stage : card), el: fakeEl, toast: m => toasts.push(m),
-            current: () => state.view, show: name => { state.view = name; },
+            KEY: { LEFT: 37, ENTER: 13 }, $: id => (id === 'stage' ? stage : card), el: fakeEl, toast: m => toasts.push(m),
+            current: () => state.view, show: name => { state.view = name; }, back: () => { state.view = 'home'; },
+            focusOn: target => { state.focusRestored = target; },
             menu: (title, options, opts) => { state.menu = { title, options, opts }; state.view = 'menu'; }
         },
         Prefs: { get: () => prefs },
@@ -59,7 +60,12 @@ function setup({ stored = null } = {}) {
         listeners.keydown(e);
         return e;
     }
-    function listenersUp(code) { listeners.keyup({ keyCode: code }); }
+    function listenersUp(code, extra = {}) {
+        const e = { keyCode: code, target: {}, prevented: false, stopped: false,
+            preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra };
+        listeners.keyup(e);
+        return e;
+    }
     function fireTimers() {
         const queued = [...timeouts.values()];
         timeouts.clear();
@@ -99,6 +105,8 @@ test('first launch asks instead of starting; yes starts the tour', () => {
     f.state.menu.options[0].run();
     assert.equal(f.Guide.isActive(), true);
     assert.match(stepText(f), /Welcome to Arn0\+/);
+    assert.match(stepText(f), /press Back on Home to skip/);
+    assert.doesNotMatch(stepText(f), /hold Back/);
 });
 
 test('No thanks and Back both decline for good, with a pointer to the replay', () => {
@@ -233,22 +241,21 @@ test('Quick picks: the user chooses the shelf themselves, then adds a shortcut',
     assert.match(stepText(f), /The top row/);
 });
 
-test('top row step finishes when Top Home layout changes; music step needs a source or station change', () => {
+test('top row step watches its own setting; Music & Radio is safe to continue while offline', () => {
     const f = setup();
     f.prefs.homeHeader = { music: { visible: true } };
     goTo(f, 'toprow');
     assert.match(stepText(f), /Top Home layout/);
-    f.prefs.music.enabled = true; // choosing a station must not count for this step
+    f.prefs.music.enabled = true; // a music change must not count for the top-row step
     f.settle();
     assert.match(stepText(f), /The top row/);
     f.prefs.homeHeader.music.visible = false;
     f.settle();
     f.settle();
     assert.match(stepText(f), /Music & Radio/);
+    assert.match(stepText(f), /internet radio needs a connection/);
     assert.doesNotMatch(stepText(f), /switched on/);
-    f.prefs.music.radioId = 'somafm:groovesalad';
-    f.settle();
-    f.settle();
+    f.key(13);
     assert.match(stepText(f), /Background/);
 });
 
@@ -312,11 +319,14 @@ test('changes made while away from Home do not count for the step that starts af
     assert.match(stepText(f), /Add a Quick pick/, 'the earlier change is not counted');
 });
 
-test('skipping the Back-to-Home prompt starts the step where the user is', () => {
+test('Back-to-Home prompt returns to Home and starts the step there', () => {
     const f = setup();
     f.state.view = 'all';
     f.Guide.start(f.Guide.steps.findIndex(s => s.id === 'quick'));
-    f.key(404);
+    assert.match(stepText(f), /Back to Home/);
+    assert.equal(f.key(10009).stopped, true);
+    f.listenersUp(10009);
+    f.settle();
     assert.match(stepText(f), /Add a Quick pick/);
 });
 
@@ -376,60 +386,85 @@ test('with pictures already set, opening and closing the saver menu is enough', 
     assert.match(stepText(f), /In the screen saver/);
 });
 
-test('holding Back opens the tour menu; a quick Back press does not', () => {
-    const f = setup();
-    goTo(f, 'move');
-    f.key(10009);
-    f.key(10009, { repeat: true });
-    f.listenersUp(10009); // released before the hold time
-    f.fireTimers();
-    assert.equal(f.state.menu, undefined);
-    f.key(10009);
-    f.fireTimers();
-    assert.equal(f.state.menu.title, 'Guided tour');
-    assert.deepEqual([...f.state.menu.options.map(o => o.label)], ['Keep going', 'Skip this step', 'End tour']);
+test('Back on Home skips a step; holding Left opens tour options', () => {
+    const quick = setup();
+    goTo(quick, 'move');
+    assert.equal(quick.key(10009).stopped, true, 'Back is intercepted before TV-level exit');
+    assert.equal(quick.listenersUp(10009).stopped, true);
+    assert.match(stepText(quick), /Open Settings/, 'a Back tap skips the Home step');
+
+    const heldBack = setup();
+    goTo(heldBack, 'move');
+    assert.equal(heldBack.key(10009).stopped, true);
+    assert.equal(heldBack.key(10009, { repeat: false }).stopped, true, 'held Back repeats are also captured');
+    assert.equal(heldBack.state.menu, undefined, 'Back is not the tour-options hold key');
+    heldBack.listenersUp(10009);
+    assert.match(stepText(heldBack), /Open Settings/);
+
+    const shortLeft = setup();
+    goTo(shortLeft, 'move');
+    assert.equal(shortLeft.key(37).stopped, false, 'Left navigation is immediate');
+    shortLeft.listenersUp(37);
+    shortLeft.fireTimers();
+    assert.equal(shortLeft.state.menu, undefined, 'a short Left does not open tour options');
+
+    const heldLeft = setup();
+    goTo(heldLeft, 'move');
+    heldLeft.state.focusRect = { top: 100, bottom: 200 };
+    assert.equal(heldLeft.key(37).stopped, false, 'the initial Left is handled immediately');
+    heldLeft.fireTimers();
+    assert.equal(heldLeft.state.menu.title, 'Guided tour');
+    assert.ok(heldLeft.state.focusRestored, 'holding Left restores the Home focus before opening options');
+    assert.equal(heldLeft.key(37, { repeat: false }).stopped, true, 'held Left repeats are swallowed after opening options');
+    heldLeft.listenersUp(37);
+    assert.deepEqual([...heldLeft.state.menu.options.map(o => o.label)], ['Keep going', 'Skip this step', 'End tour']);
 });
 
-test('repeat Back presses are swallowed so holding Back does not leave the screen', () => {
+test('a short Back in a subview navigates back, while typing is left alone', () => {
     const f = setup();
     goTo(f, 'move');
-    assert.equal(f.key(10009).stopped, false, 'first press acts normally');
-    assert.equal(f.key(10009, { repeat: true }).stopped, true);
+    f.state.view = 'settings';
+    assert.equal(f.key(10009).stopped, true, 'initial event is prevented from closing the TV app');
     f.listenersUp(10009);
-    assert.equal(f.key(10009, { repeat: true, target: { tagName: 'INPUT' } }).stopped, false, 'typing is left alone');
+    assert.equal(f.state.view, 'home', 'short Back is routed through the launcher');
+    assert.equal(f.key(10009, { target: { tagName: 'INPUT' } }).stopped, false, 'typing is left alone');
 });
 
-test('menu: Skip this step advances, End tour ends, info steps offer no skip', () => {
+test('Left-hold menu: Skip advances, End tour ends, and info steps can also be skipped', () => {
     const f = setup();
     goTo(f, 'move');
-    f.key(10009);
+    f.key(37);
     f.fireTimers();
+    f.listenersUp(37);
     f.state.view = 'home';
     f.state.menu.options[1].run();
     assert.match(stepText(f), /Open Settings/);
 
-    f.key(10009);
+    f.key(37);
     f.fireTimers();
+    f.listenersUp(37);
     f.state.menu.options[2].run();
     assert.equal(f.Guide.isActive(), false);
     assert.deepEqual(JSON.parse(f.store['arn0.guide.v1']), { done: true });
 
     const g = setup();
     g.Guide.start(0);
-    g.key(10009);
+    g.key(37);
     g.fireTimers();
-    assert.deepEqual([...g.state.menu.options.map(o => o.label)], ['Keep going', 'End tour']);
+    g.listenersUp(37);
+    assert.deepEqual([...g.state.menu.options.map(o => o.label)], ['Keep going', 'Skip this step', 'End tour']);
 });
 
-test('no menu opens on top of another menu, and other keys cancel a pending hold', () => {
+test('Left-hold options do not stack over menus; other keys cancel a pending hold', () => {
     const f = setup();
     goTo(f, 'move');
     f.state.view = 'menu';
-    f.key(10009);
+    f.key(37);
     f.fireTimers();
+    f.listenersUp(37);
     assert.equal(f.state.menu, undefined);
     f.state.view = 'home';
-    f.key(10009);
+    f.key(37);
     f.key(40);
     f.fireTimers();
     assert.equal(f.state.menu, undefined);
@@ -438,26 +473,26 @@ test('no menu opens on top of another menu, and other keys cancel a pending hold
 test('OK belongs to an open menu: on an info step it picks the menu option instead of continuing', () => {
     const f = setup();
     f.Guide.start(0);
-    f.key(10009);
+    f.key(37);
     f.fireTimers();
+    f.listenersUp(37);
     assert.equal(f.state.view, 'menu');
     const ok = f.key(13);
     assert.equal(ok.stopped, false, 'the tour leaves OK to the menu');
     assert.match(stepText(f), /Welcome/, 'and does not advance');
-    f.state.menu.options[1].run();
+    f.state.menu.options[2].run();
     assert.equal(f.Guide.isActive(), false, 'End tour works from the welcome step');
 });
 
-test('colour keys still work on remotes that have them', () => {
+test('colour keys are not used by the tour', () => {
     const f = setup();
     goTo(f, 'move');
-    assert.equal(f.key(404).stopped, true);
-    assert.match(stepText(f), /Open Settings/);
+    for (const code of [403, 404]) assert.equal(f.key(code).stopped, false);
+    assert.match(stepText(f), /Move around/);
     f.Guide.start(0);
-    f.key(404);
-    assert.match(stepText(f), /Welcome/);
-    f.key(403);
-    assert.equal(f.Guide.isActive(), false);
+    for (const code of [403, 404]) assert.equal(f.key(code).stopped, false);
+    assert.match(stepText(f), /Welcome to Arn0\+/);
+    assert.equal(f.Guide.isActive(), true);
 });
 
 test('keys are untouched while the tour is not running', () => {
