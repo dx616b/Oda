@@ -158,6 +158,30 @@
         }).catch(function () {});
     }
 
+    function exportPinBlobs() {
+        return Promise.all(pinsMeta().map(function (meta) {
+            return getPinBlob(meta.key).then(function (blob) {
+                return blob ? { key: meta.key, type: blob.type || 'application/octet-stream', blob: blob } : null;
+            });
+        })).then(function (items) {
+            return items.filter(Boolean);
+        });
+    }
+
+    function replacePinBlobs(items) {
+        return openPinDb().then(function (db) {
+            return new Promise(function (resolve, reject) {
+                var tx = db.transaction(PIN_STORE, 'readwrite');
+                var store = tx.objectStore(PIN_STORE);
+                store.clear();
+                (items || []).forEach(function (item) { store.put(item.blob, item.key); });
+                tx.oncomplete = function () { resolve(); };
+                tx.onerror = function () { reject(tx.error || new Error('idb replace pins')); };
+                tx.onabort = function () { reject(tx.error || new Error('idb replace pins')); };
+            });
+        });
+    }
+
     function revokeBlobUrl(key) {
         if (blobUrls[key]) {
             try { URL.revokeObjectURL(blobUrls[key]); } catch (e) { /* ignore */ }
@@ -895,6 +919,8 @@
         find: find,
         pinnedEntry: pinnedEntry,
         pinsList: pinsList,
+        exportPinBlobs: exportPinBlobs,
+        replacePinBlobs: replacePinBlobs,
         pinsBytes: pinsBytes,
         pinsStorageSummary: pinsStorageSummary,
         formatBytes: formatBytes,
