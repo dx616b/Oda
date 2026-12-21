@@ -5,7 +5,7 @@
  *
  * Offered once to everyone, on the first launch after it is installed or updated; it begins
  * only after a yes. Progress is kept in its own key so an interrupted tour resumes. Replay from Settings → How Arn0+ works.
- * Hold Back for skip / end options.
+ * Press Back on Home to skip the current step; hold Left for tour options.
  */
 (function () {
     'use strict';
@@ -13,12 +13,9 @@
     var STORE = 'arn0.guide.v1';
     var POLL_MS = 400;
     var DONE_MS = 900;
-    // Not every remote has colour keys, so the visible way out is holding Back (arrows, OK and
-    // Back exist everywhere). Red / Green still work, unlabelled, where the remote has them.
-    var KEY_END = 403;      // Red
-    var KEY_SKIP = 404;     // Green
+    // Back on Home skips a step; holding Left opens tour options.
     var BACK_KEYS = [10009, 27, 8];   // TV Back, Esc and Backspace in the preview
-    var BACK_HOLD_MS = 400;
+    var LEFT_HOLD_MS = 350;
     var EDGE_GAP = 24;
     var BOTTOM_OFFSET = 76;     // keep in step with .guide in style.css
     var TOP_OFFSET = 40;
@@ -30,7 +27,15 @@
     var returning = false;
     var pollTimer = null;
     var doneTimer = null;
-    var backTimer = null;
+    var leftTimer = null;
+    var leftDown = false;
+    var leftHoldFired = false;
+    var leftView = null;
+    var leftFocus = null;
+    var backDown = false;
+    var backAtHome = false;
+    var backInSaver = false;
+    var backInRearrange = false;
     var card = null;
 
     function view() { return UI.current(); }
@@ -63,8 +68,8 @@
         {
             id: 'welcome',
             title: 'Welcome to Arn0+',
-            text: 'This short tour makes you try each part of the launcher for real. Nothing is locked: ' +
-                'hold Back at any time to skip a step or end the tour.',
+            text: 'This short tour lets you try each part of the launcher. Nothing is locked: press Back on Home ' +
+                'to skip this step, or hold Left for tour options.',
             info: true
         },
         {
@@ -170,14 +175,11 @@
         {
             id: 'music',
             title: 'Music & Radio',
-            text: 'Hold ▲, then Music & Radio → Music. Choose a source and pick a station to start playing. ' +
-                'Hold ▶ on a station to save it as a favourite. The controls appear in the top row of Home.',
-            keys: [['Hold ▲', 'Settings']],
-            needsHome: true,
-            watch: function (p) {
-                var m = p.music || {};
-                return [m.enabled, m.source, m.radioId, m.somaSelected, m.browserSelected, (m.customList || []).length];
-            }
+            text: 'Music is optional, and internet radio needs a connection. Continue the tour now; set up playback ' +
+                'later from Settings → Music & Radio.',
+            keys: [['OK', 'Continue']],
+            info: true,
+            okLabel: 'Continue'
         },
         {
             id: 'background',
@@ -277,7 +279,7 @@
         card.appendChild(el('div', 'guide-text', typeof step.text === 'function' ? step.text(ctx) : step.text));
         var keys = step.keys ? step.keys.slice() : [];
         if (step.info) keys.push(['OK', step.okLabel || 'Continue']);
-        var foot = [['Hold Back', 'Tour options']];
+        var foot = [['Back on Home', 'Skip step'], ['Hold Left', 'Tour options']];
         var row = chips(keys);
         var footer = chips(foot);
         footer.className = 'guide-foot';
@@ -310,13 +312,26 @@
         beginStep();
     }
 
+    function resetKeys() {
+        clearTimeout(leftTimer);
+        leftTimer = null;
+        leftDown = false;
+        leftHoldFired = false;
+        leftView = null;
+        leftFocus = null;
+        backDown = false;
+        backAtHome = false;
+        backInSaver = false;
+        backInRearrange = false;
+    }
+
     function hide() {
         active = false;
         completing = false;
         returning = false;
         clearInterval(pollTimer);
         clearTimeout(doneTimer);
-        clearTimeout(backTimer);
+        resetKeys();
         pollTimer = null;
         if (card) card.classList.add('hidden');
     }
@@ -403,37 +418,52 @@
     function isBack(k) { return BACK_KEYS.indexOf(k) >= 0; }
 
     function openMenu() {
-        backTimer = null;
-        if (!active || view() === 'menu') return;
+        if (!active || view() === 'menu') return false;
         var options = [{ label: 'Keep going', kind: 'action', current: true }];
-        if (!STEPS[index].info || returning) options.push({ label: 'Skip this step', kind: 'action', run: advance });
+        options.push({ label: returning ? 'Continue this step' : 'Skip this step', kind: 'action', run: advance });
         options.push({ label: 'End tour', kind: 'danger', run: end });
         UI.menu('Guided tour', options);
+        return true;
     }
 
     function onKeyDown(e) {
         if (!active) return;
         var k = e.keyCode;
-        if (k === KEY_END) {
-            consume(e);
-            end();
-            return;
-        }
-        if (k === KEY_SKIP) {
-            consume(e);
-            if (!STEPS[index].info || returning) advance();
-            return;
-        }
         if (isBack(k) && !typing(e)) {
-            // The first press acts normally. Repeats are swallowed so holding Back to reach the
-            // tour menu does not also walk out of the current screen.
-            if (e.repeat) { consume(e); return; }
-            clearTimeout(backTimer);
-            if (window.HoldRing) HoldRing.start(BACK_HOLD_MS);
-            backTimer = setTimeout(openMenu, BACK_HOLD_MS);
-        } else {
-            clearTimeout(backTimer);
-            backTimer = null;
+            // Capture Back before TV firmware can close the app. A tap skips on Home, or navigates
+            // normally elsewhere; Back inside the saver/rearrange action is left to that feature.
+            var firstBack = !backDown;
+            if (firstBack) {
+                backDown = true;
+                backInSaver = !!(window.Screensaver && Screensaver.isOpen());
+                backInRearrange = !!(window.Home && Home.isRearranging && Home.isRearranging());
+                backAtHome = view() === 'home' && !backInSaver && !backInRearrange;
+            }
+            if ((!backInSaver && !backInRearrange) || !firstBack) consume(e);
+            return;
+        }
+        if (k === UI.KEY.LEFT && !typing(e) && !(window.Screensaver && Screensaver.isOpen())) {
+            if (leftHoldFired) { consume(e); return; }
+            if (!leftDown) {
+                leftDown = true;
+                leftView = view();
+                leftFocus = document.querySelector('.focused');
+                ctx.arrows++;
+                if (window.HoldRing) HoldRing.start(LEFT_HOLD_MS);
+                leftTimer = setTimeout(function () {
+                    leftTimer = null;
+                    if (leftView === 'home' && view() === 'home' && leftFocus && UI.focusOn) {
+                        UI.focusOn(leftFocus);
+                    }
+                    leftHoldFired = openMenu();
+                }, LEFT_HOLD_MS);
+            }
+        } else if (leftDown && !leftHoldFired) {
+            clearTimeout(leftTimer);
+            leftTimer = null;
+            leftDown = false;
+            leftView = null;
+            leftFocus = null;
         }
         var step = current();
         // A menu on top (the tour's own options) owns OK; only a bare info step continues on it.
@@ -442,15 +472,33 @@
             if (!e.repeat && !completing) advance();
             return;
         }
-        if (!e.repeat && k >= 37 && k <= 40) ctx.arrows++;
+        if (!e.repeat && k >= 37 && k <= 40 && !(k === UI.KEY.LEFT && leftDown)) ctx.arrows++;
         setTimeout(check, 120);
     }
 
     function onKeyUp(e) {
         if (!active) return;
-        if (isBack(e.keyCode)) {
-            clearTimeout(backTimer);
-            backTimer = null;
+        if (isBack(e.keyCode) && !typing(e) && backDown) {
+            var skipAtHome = backAtHome;
+            var useBack = !backAtHome && !backInSaver && !backInRearrange;
+            var passBack = backInSaver || backInRearrange;
+            backDown = false;
+            backAtHome = false;
+            backInSaver = false;
+            backInRearrange = false;
+            if (!passBack) consume(e);
+            if (skipAtHome) advance();
+            else if (useBack && UI.back) UI.back();
+        }
+        if (e.keyCode === UI.KEY.LEFT && leftDown) {
+            clearTimeout(leftTimer);
+            leftTimer = null;
+            var optionsOpened = leftHoldFired;
+            leftDown = false;
+            leftHoldFired = false;
+            leftView = null;
+            leftFocus = null;
+            if (optionsOpened) consume(e);
         }
         setTimeout(check, 120);
     }
@@ -477,8 +525,7 @@
             { label: 'Start the tour', kind: 'action', current: true, run: function () { start(0); } },
             { label: 'No thanks', kind: 'action', run: decline }
         ], {
-            detail: 'A short walk through the launcher where you try each feature. ' +
-                'Hold Back at any time to skip or end it.',
+            detail: 'A short walk through the launcher where you try each feature. Press Back on Home to skip a step; hold Left for tour options.',
             onCancel: decline
         });
     }
@@ -495,6 +542,11 @@
         if (!card) return;
         window.addEventListener('keydown', onKeyDown, true);
         window.addEventListener('keyup', onKeyUp, true);
+        window.addEventListener('blur', resetKeys);
+        window.addEventListener('pagehide', resetKeys);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) resetKeys();
+        });
     }
 
     window.Guide = {
