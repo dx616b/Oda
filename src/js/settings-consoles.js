@@ -103,6 +103,59 @@
         };
     }
 
+    function iconPreview(icon) {
+        var tile = document.createElement('div');
+        tile.className = 'menu-icon';
+        tile.style.background = 'linear-gradient(135deg,#263449,#475569)';
+        var svg = window.IconProvider && window.IconProvider.element ? window.IconProvider.element(icon) : null;
+        if (svg) tile.appendChild(svg);
+        return tile;
+    }
+
+    function iconOption(c, set, sub, reopen) {
+        var selected = c.customIcon && c.customIcon.provider === 'iconify'
+            ? c.customIcon.prefix + ':' + c.customIcon.name : 'Built-in';
+        return {
+            label: 'Search external logos',
+            value: selected,
+            run: function () {
+                SettingsCore.rename('', function (query) {
+                    query = String(query || '').trim();
+                    if (!query || !window.IconProvider) return;
+                    window.IconProvider.search(query).then(function (icons) {
+                        if (!icons.length) {
+                            UI.toast('No icons found');
+                            return;
+                        }
+                        var loading = icons.map(function (icon) {
+                            return window.IconProvider.fetchSvg(icon).then(function (custom) {
+                                return { icon: icon, custom: custom };
+                            }, function () { return null; });
+                        });
+                        UI.busy(Promise.all(loading)).then(function (loaded) {
+                            loaded = loaded.filter(Boolean);
+                            if (!loaded.length) {
+                                UI.toast('Could not load icon previews');
+                                return;
+                            }
+                            sub('Choose icon', loaded.map(function (entry) {
+                                return {
+                                    label: entry.icon.name,
+                                    value: entry.icon.prefix,
+                                    icon: iconPreview(entry.custom),
+                                    run: function () {
+                                        set(function (t) { t.customIcon = entry.custom; });
+                                        reopen();
+                                    }
+                                };
+                            }));
+                        });
+                    }, function () { UI.toast('Icon search unavailable'); });
+                }, { maxLength: 40, title: 'Search external logos' });
+            }
+        };
+    }
+
     function colorOption(c, set, sub, reopen) {
         return {
             label: 'Color',
@@ -141,7 +194,7 @@
                         if (key) t.brand = key;
                     });
                     reopen();
-                }, { maxLength: window.CONSOLE_NAME_MAX || 16, title: 'Console name' });
+                }, { maxLength: window.CONSOLE_NAME_MAX || 16, title: (window.Home ? Home.shelfNoun() : 'Device') + ' name' });
             }
         };
     }
@@ -169,7 +222,8 @@
         var c = {
             label: Home.usbSlotLabel(n),
             brand: stored.brand === undefined ? 'usb' : stored.brand,
-            color: stored.color
+            color: stored.color,
+            hideName: stored.hideName
         };
         var set = function (change) {
             if (!prefs.usbSlots) prefs.usbSlots = {};
@@ -183,7 +237,19 @@
         var sub = function (title, options) { UI.menu(title, options, { onBack: reopen }); };
         var options = [
             logoOption(c, set, sub, reopen),
-            colorOption(c, set, sub, reopen)
+            colorOption(c, set, sub, reopen),
+            {
+                label: 'Show name',
+                value: c.hideName ? 'Off' : 'On',
+                kind: 'action',
+                run: function () {
+                    set(function (t) {
+                        if (c.hideName) delete t.hideName;
+                        else t.hideName = true;
+                    });
+                    reopen();
+                }
+            }
         ];
         if (opts.onRemove) options.push(removeOption(c, sub, reopen, opts.onRemove));
         options.push({ label: 'Cancel', kind: 'action' });
@@ -262,6 +328,7 @@
                 }
             },
             logoOption(c, set, sub, reopen),
+            iconOption(c, set, sub, reopen),
             colorOption(c, set, sub, reopen),
             {
                 label: 'Opens',
@@ -281,6 +348,18 @@
                 }
             },
             renameOption(c, set, reopen, { followLogo: true }),
+            {
+                label: 'Show name',
+                value: c.hideName ? 'Off' : 'On',
+                kind: 'action',
+                run: function () {
+                    edit(function (l) {
+                        if (c.hideName) delete l[i].hideName;
+                        else l[i].hideName = true;
+                    });
+                    reopen();
+                }
+            },
             {
                 label: c.hidden ? 'Show on Home' : 'Hide from Home',
                 kind: 'action',
@@ -310,10 +389,10 @@
 
         function create(port) {
             editInputs(function (l) {
-                l.push({ hdmi: port, label: 'Console', brand: 'hdmi' + port });
+                l.push({ hdmi: port, label: window.Home ? Home.shelfNoun() : 'Device', brand: 'hdmi' + port });
             });
             var index = Home.inputs().length - 1;
-            SettingsCore.rename('Console', function (name) {
+            SettingsCore.rename(window.Home ? Home.shelfNoun() : 'Device', function (name) {
                 editInputs(function (l) {
                     if (!l[index]) return;
                     var label = (name || ('HDMI ' + port)).slice(0, window.CONSOLE_NAME_MAX || 16);
@@ -322,7 +401,7 @@
                     if (key) l[index].brand = key;
                 });
                 if (onDone) onDone(index);
-            }, { maxLength: window.CONSOLE_NAME_MAX || 16, title: 'Console name' });
+            }, { maxLength: window.CONSOLE_NAME_MAX || 16, title: (window.Home ? Home.shelfNoun() : 'Device') + ' name' });
         }
 
         if (ports.length === 1) {

@@ -570,6 +570,7 @@
                 li.appendChild(o.mini);
                 li.appendChild(el('span', 'menu-label', o.label));
             } else if (isSetting) {
+                if (o.icon) li.appendChild(o.icon);
                 li.appendChild(el('span', 'setting-label', o.label));
                 if (o.value) li.appendChild(el('span', 'setting-value', o.value));
                 if (!o.checked && o.kind !== 'action' && o.kind !== 'danger') {

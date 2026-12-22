@@ -428,13 +428,14 @@
         var base = key ? findBrand(key) : null;
         return {
             label: (drive && drive.name) || 'USB',
+            hideName: !!saved.hideName,
             brand: base ? Object.assign({}, base, { bg: consoleTileBg(saved, base.bg) }) : null
         };
     }
 
     function usbSlotItem(port, extra) {
         var slot = usbSlot(port, extra && extra.drive);
-        return Object.assign({ kind: 'usb', id: 'arn0:usb:' + port, label: slot.label, brand: slot.brand }, extra);
+        return Object.assign({ kind: 'usb', id: 'arn0:usb:' + port, label: slot.label, brand: slot.brand, hideName: slot.hideName }, extra);
     }
 
     // Drives get a tile automatically unless the shelf being shown already has a shortcut for their port.
@@ -475,7 +476,7 @@
     function usbTile(item, port) {
         var drive = item.drive || (window.USB && USB.drive(port));
         var tile = consoleStyleEntryTile(item, drive
-            ? (drive.size ? 'Connected · ' + drive.size : 'Connected') : 'Not plugged in', !!drive);
+            ? (drive.size || 'USB') : 'Not plugged in', !!drive);
         if (!drive) tile.classList.add('usb-off');
         return tile;
     }
@@ -512,12 +513,12 @@
         var list = inputs().slice();
         var label = usbSlot(port).label;
         if (list.some(function (input) { return input.usb === port; })) {
-            UI.toast(label + ' is already in the Consoles row');
+            UI.toast(label + ' is already in the ' + shelfLabel() + ' row');
             return;
         }
         list.push({ app: true, usb: port, id: 'arn0:usb:' + port });
         setInputs(list);
-        UI.toast('Added ' + label + ' to the Consoles row');
+        UI.toast('Added ' + label + ' to the ' + shelfLabel() + ' row');
         if (window.Sound) Sound.play('ok');
     }
 
@@ -565,7 +566,7 @@
         if (item.type === 'playlist') return 'Playlist · ' + (item.label || 'Playlist');
         if (item.type === 'navidrome-random') return 'Navidrome · Random tracks';
         if (item.type === 'live-provider') return 'Live photos · ' + liveProviderShortName(item.provider);
-        if (item.type === 'console') return 'Console · ' + (item.label || 'HDMI ' + item.hdmi);
+        if (item.type === 'console') return shelfNoun() + ' · ' + (item.label || 'HDMI ' + item.hdmi);
         if (item.type === 'background') {
             return 'Background · ' + ({ photo: 'Photo', live: 'Live', off: 'Off' }[item.mode] || item.label || '');
         }
@@ -649,7 +650,9 @@
             var brand = findBrand(item.brand || '') || { bg: '#2a2f3a', fg: '#fff', mark: null };
             face = el('div', 'tile quick-tile quick-tile-console');
             face.style.background = glassBg(consoleTileBg(item, brand.bg), 0.62);
-            if (brand.mark) face.appendChild(markEl(brand, { pad: true }));
+            var customConsoleIcon = customIconElement(item.customIcon);
+            if (customConsoleIcon) face.appendChild(customConsoleIcon);
+            else if (brand.mark) face.appendChild(markEl(brand, { pad: true }));
             else if (brand.text) {
                 var consoleWord = el('div', 'wordmark', brand.text);
                 consoleWord.style.color = brand.fg || '#fff';
@@ -788,7 +791,7 @@
             var face = el('div', 'tile all-tile add-tile');
             face.innerHTML = plus;
             app.appendChild(face);
-            app.appendChild(el('div', 'label', 'Add console'));
+            app.appendChild(el('div', 'label', 'Add ' + shelfNoun().toLowerCase()));
             app._item = { kind: 'add-console' };
             return app;
         }
@@ -798,6 +801,10 @@
         wrap.appendChild(tile);
         wrap._item = { kind: 'add-console' };
         return wrap;
+    }
+
+    function customIconElement(icon) {
+        return window.IconProvider && window.IconProvider.element ? window.IconProvider.element(icon) : null;
     }
 
     function fillBrandLogo(logo, brand) {
@@ -827,9 +834,10 @@
         var portLabel = document.createTextNode(o.sub || '');
         if (o.dot) port.appendChild(dot);
         port.appendChild(portLabel);
-        meta.appendChild(port);
         tile.appendChild(meta);
+        if (o.hideName) tile.classList.add('no-name');
         wrap.appendChild(tile);
+        wrap.appendChild(port);
         wrap._dot = dot;
         wrap._portLabel = portLabel;
         wrap._name = name;
@@ -843,9 +851,14 @@
             label: input.label,
             sub: 'HDMI ' + input.hdmi,
             dot: true,
-            fillLogo: function (logo) { fillBrandLogo(logo, brand); }
+            hideName: !!input.hideName,
+            fillLogo: function (logo) {
+                var custom = customIconElement(input.customIcon);
+                if (custom) logo.appendChild(custom);
+                else fillBrandLogo(logo, brand);
+            }
         });
-        wrap._item = { kind: 'input', hdmi: input.hdmi, label: input.label, method: input.method };
+        wrap._item = { kind: 'input', hdmi: input.hdmi, label: input.label, method: input.method, customIcon: input.customIcon };
         return wrap;
     }
 
@@ -857,6 +870,7 @@
             label: item.label,
             sub: sub,
             dot: plugged != null,
+            hideName: !!item.hideName,
             fillLogo: function (logo) {
                 if (brand) {
                     fillBrandLogo(logo, brand);
@@ -964,6 +978,22 @@
         return Prefs.get().shelfLabelsVisible !== false;
     }
 
+    function shelfLabel() {
+        return Prefs.get().shelfLabel || 'Devices';
+    }
+
+    function shelfNoun() {
+        var l = shelfLabel();
+        return l.length > 3 && /[^s]s$/i.test(l) ? l.slice(0, -1) : l;
+    }
+
+    function setShelfLabel(label) {
+        label = String(label || '').trim().slice(0, 24).trim();
+        Prefs.get().shelfLabel = label || 'Devices';
+        Prefs.save();
+        renderHome();
+    }
+
     function setShelfLabelsVisible(visible) {
         Prefs.get().shelfLabelsVisible = !!visible;
         Prefs.save();
@@ -1020,6 +1050,8 @@
     function renderQuickPickManageList() {
         var list = $('quick-pick-manage-list');
         if (!list) return;
+        var head = document.querySelector('#console-manage h1');
+        if (head) head.textContent = shelfLabel();
         list.innerHTML = '';
         var addLi = el('li', 'setting-row setting-row-action');
         addLi.appendChild(el('span', 'setting-label', 'Add shortcut'));
@@ -1206,7 +1238,7 @@
         if (!list) return;
         list.innerHTML = '';
         var addLi = el('li', 'setting-row setting-row-action');
-        addLi.appendChild(el('span', 'setting-label', 'Add console'));
+        addLi.appendChild(el('span', 'setting-label', 'Add ' + shelfNoun().toLowerCase()));
         addLi._item = { kind: 'console-add' };
         list.appendChild(addLi);
         inputs().forEach(function (input, i) {
@@ -1617,7 +1649,7 @@
         section2.classList.toggle('quick-picks', mode === 'quick');
         var mixed = visible.some(function (input) { return input.app; });
         section2.querySelector('h2').textContent = mode === 'quick' ? 'Quick picks'
-            : (mixed ? 'Consoles & apps' : 'Consoles');
+            : (mixed ? shelfLabel() + ' & apps' : shelfLabel());
         applyMovingClass();
         applyInputStatus();
         syncAllShelfMore();
@@ -1897,7 +1929,7 @@
         }
         var item = items[idx];
         var name = (item && (item.label || item.name || item.title)) ||
-            (rearrange.kind === 'app' ? 'this app' : (rearrange.kind === 'quick' ? 'this shortcut' : 'this console'));
+            (rearrange.kind === 'app' ? 'this app' : (rearrange.kind === 'quick' ? 'this shortcut' : 'this ' + shelfNoun().toLowerCase()));
         var title = rearrange.kind === 'app'
             ? ('Remove ' + name + ' from Home?')
             : ('Remove ' + name + '?');
@@ -1941,10 +1973,10 @@
         var fromApps = rearrange.kind === 'app';
         var options = [];
         if (isConsole) {
-            options.push({ label: item.usb ? 'USB options' : 'Console options', kind: 'action', run: openConsoleOptions });
+            options.push({ label: item.usb ? 'USB options' : shelfNoun() + ' options', kind: 'action', run: openConsoleOptions });
         }
         if (!item.usb) options.push({
-            label: fromApps ? 'Move to Consoles row' : 'Move to Apps row',
+            label: fromApps ? 'Move to ' + shelfLabel() + ' row' : 'Move to Apps row',
             kind: 'action',
             run: moveToOtherRow
         });
@@ -1982,9 +2014,9 @@
         }
         Prefs.save();
         renderHome();
-        var where = fromApps ? 'Consoles row' : 'Apps row';
+        var where = fromApps ? shelfLabel() + ' row' : 'Apps row';
         UI.toast('Moved to ' + where + (fromApps && shelfMode() !== 'consoles'
-            ? ' (lower shelf is not set to Consoles)' : ''));
+            ? ' (lower shelf is not set to ' + shelfLabel() + ')' : ''));
         if (UI.refreshHints) UI.refreshHints();
         if (window.Sound) Sound.play('ok');
     }
@@ -2014,7 +2046,7 @@
         var consoles = inputs();
         var ci = consoles.findIndex(function (c) { return c.hdmi === qitem.hdmi; });
         if (ci < 0) {
-            UI.toast('That console no longer exists');
+            UI.toast('That ' + shelfNoun().toLowerCase() + ' no longer exists');
             return true;
         }
         var quickIndex = rearrange.index;
@@ -2130,7 +2162,7 @@
         }
         UI.menu('Add Quick pick', [
             { label: 'App', value: 'Browse', run: openQuickApps },
-            { label: 'Console', value: 'Browse', run: openQuickConsoles },
+            { label: shelfNoun(), value: 'Browse', run: openQuickConsoles },
             { label: 'Radio station', value: 'Browse', run: openQuickRadio },
             { label: 'Navidrome', value: 'Random tracks or playlist', run: openQuickNavidrome },
             { label: 'Background mode', value: 'Browse', run: openQuickBackground },
@@ -2168,10 +2200,10 @@
             };
         });
         rows.push({
-            label: 'Add new console…',
+            label: 'Add new ' + shelfNoun().toLowerCase() + '…',
             run: function () {
                 if (!window.SettingsConsoles || !SettingsConsoles.add) {
-                    UI.toast('Could not add a console here');
+                    UI.toast('Could not add a ' + shelfNoun().toLowerCase() + ' here');
                     return;
                 }
                 SettingsConsoles.add(function (index) {
@@ -2188,12 +2220,12 @@
                 });
             }
         });
-        quickActionMenu('Add console shortcut', rows, { onBack: quickPickerRoot });
+        quickActionMenu('Add ' + shelfNoun().toLowerCase() + ' shortcut', rows, { onBack: quickPickerRoot });
     }
 
     // The Consoles row takes consoles and apps alike.
     function openAddToConsoleRow() {
-        UI.menu('Add to Consoles row', [
+        UI.menu('Add to ' + shelfLabel() + ' row', [
             { label: 'Console', value: 'HDMI input', run: function () {
                 if (window.SettingsConsoles && SettingsConsoles.add) SettingsConsoles.add();
             } },
@@ -2500,9 +2532,7 @@
             if (tile._dot) tile._dot.classList.toggle('on', on);
             tile.classList.toggle('input-on', on);
             if (tile._portLabel) {
-                tile._portLabel.textContent = on
-                    ? ('Connected · HDMI ' + tile._item.hdmi)
-                    : ('HDMI ' + tile._item.hdmi);
+                tile._portLabel.textContent = 'HDMI ' + tile._item.hdmi;
             }
         });
     }
@@ -3668,6 +3698,9 @@
         setAppsVisible: setAppsVisible,
         shelfLabelsVisible: shelfLabelsVisible,
         setShelfLabelsVisible: setShelfLabelsVisible,
+        shelfLabel: shelfLabel,
+        shelfNoun: shelfNoun,
+        setShelfLabel: setShelfLabel,
         shelfMode: shelfMode,
         setShelfMode: setShelfMode,
         quickCols: quickCols,
