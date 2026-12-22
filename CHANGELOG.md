@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+## 0.9.21
+
+### Guided tour
+- Make the tour navigable offline, capture TV Back while it is active, and use a Left hold for tour options.
+
 ### Migration
-- Add **Prepare Oda migration**, exporting settings, provider credentials, and saved-photo data to a temporary plain-text file in TV-shared Documents. Shared storage still needs hardware validation.
+- Keep **Prepare Oda migration** disabled until shared-storage migration is hardware-validated.
 
 ## 0.9.20
 
