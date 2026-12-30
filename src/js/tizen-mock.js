@@ -13,7 +13,7 @@
     }
 
     var apps = [
-        app('OdaTVApp00.Launcher', 'Oda'),
+        app('OdaTVApp00.Launcher', 'Oda', true, 'img/oda-icon-preview.png'),
         app('Arn0Lnchr0.Launcher', 'Arn0+', true, 'img/arn0-icon-preview.png'),
         app('com.samsung.tv.coba.livetv', 'Live TV'),
         app('org.tizen.tv-viewer', 'TV Viewer'),

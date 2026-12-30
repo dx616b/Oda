@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+### Home
+- Sync with Arn0+ 0.10.0: Iconify device icons, per-device naming, device status dots, independent Quick pick copies, and a clock that moves to a second row when needed.
+- Refine launcher icons and exclude unverified/game-tagged Wallhaven results unless requested.
+
+### Guided tour
+- Capture TV Back while the tour is active, support offline navigation, and use a Left hold for tour options.
+
+### Companion
+- Identify the Oda package precisely and exit when Oda's companion is already running, avoiding duplicate listeners.
+
 ### Migration
-- Add an Arn0+ settings import flow for moving configuration and saved photos into Oda through a temporary same-TV Documents file; hardware validation is still required.
+- Add an Arn0+ settings import flow for moving configuration and saved photos into Oda through a temporary same-TV Documents file; hardware validation remains limited to the documented model.
 
 ## 0.9.20
 

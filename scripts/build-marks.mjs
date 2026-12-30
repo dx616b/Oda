@@ -15,7 +15,8 @@ for (const brand of sandbox.window.BRANDS) {
     const coloured = svg
         .replace(/<title>.*?<\/title>/, '')
         .replace(/\sfill="[^"]*"/g, '')
-        .replace(/<svg\b/, `<svg fill="${brand.fg}"`);
+        .replace(/<svg\b/, `<svg fill="${brand.fg}"`)
+        .replace(/[ \t]+(?=\r?$)/gm, '');
     const out = resolve(src, 'img/tiles', brand.key + '.svg');
     let prev = null;
     try { prev = await readFile(out, 'utf8'); } catch { /* first build */ }
