@@ -91,7 +91,9 @@
             var cls = 'setting-row';
             if (e.kind === 'action') cls += ' setting-row-action';
             if (e.kind === 'danger') cls += ' setting-row-action setting-row-danger';
+            if (e.disabled) cls += ' setting-row-disabled';
             var li = el('li', cls);
+            if (e.disabled && li.setAttribute) li.setAttribute('aria-disabled', 'true');
             if (e.mini) li.appendChild(e.mini);
             if (e.description) {
                 var copy = el('span', 'setting-copy');
@@ -111,7 +113,7 @@
     }
 
     function focusableListItems(list) {
-        return UI.children(list).filter(function (li) { return !!li._item; });
+        return UI.children(list).filter(function (li) { return !!li._item && !li._item.disabled; });
     }
 
     /*
@@ -154,12 +156,12 @@
                 }
                 render();
             },
-            activate: function (item) { item.run(); },
+            activate: function (item) { if (!item.disabled && item.run) item.run(); },
             // Single-column lists: ▶ opens, ◀ goes back (chip pages still use Left/Right to move).
             onKey: twoColumn ? undefined : function (k) {
                 if (k === KEY.RIGHT) {
                     var cur = view.querySelector('.focused');
-                    if (cur && cur._item && cur._item.run) {
+                    if (cur && cur._item && cur._item.run && !cur._item.disabled) {
                         if (window.Sound) Sound.play('select');
                         cur._item.run();
                     }

@@ -121,7 +121,7 @@ function loadSystemInfo(vetroPayload, memoryStatus = 'NORMAL', vetroPort = 0, op
             });
         }
     };
-    const window = { tizen, Prefs, CompanionClient, LAUNCHER_CONFIG: { companionRole: 'oda' }, __TIZEN_MOCK__: options.preview === true };
+    const window = { tizen, Prefs, CompanionClient, LAUNCHER_CONFIG: { companionRole: 'oda' }, __TIZEN_MOCK__: options.preview === true }
     if (options.wrtService) {
         window.arn0Service = function (id) {
             this.start = () => {

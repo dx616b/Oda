@@ -7,7 +7,7 @@
     'use strict';
 
     function localRole() {
-        return window.LAUNCHER_CONFIG && window.LAUNCHER_CONFIG.companionRole || 'arn0plus';
+        return window.LAUNCHER_CONFIG && window.LAUNCHER_CONFIG.companionRole || 'oda';
     }
 
     function getLocalCompanion(path, timeoutMs) {

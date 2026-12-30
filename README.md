@@ -13,7 +13,8 @@ playing, or pare Home back to the shortcuts you use every day.
   Immich. Pick Wallhaven topics, let **Mix** rotate across enabled sources, pin pictures you love,
   and exclude ones you don't want to see again.
 - **A cleaner Home:** hide rows you don't use and leave **Quick Picks** for favorite apps, USB drives,
-  playlists, and HDMI consoles. Arrange up to 23 shortcuts for fast access.
+  playlists, and HDMI devices. Arrange up to 23 shortcuts for fast access. Devices show status at a glance,
+  can have individual names, and Quick Picks keep independent copies of Home shortcuts.
 - **TV resources without root:** see CPU, RAM, and storage on Home, or open Resource details for
   process, network, and temperature readings. The local companion handles these; Vetro can
   optionally add app-aware process attribution.
@@ -85,7 +86,7 @@ Use the TV remote; the on-screen hints show the available actions.
 
 ### Guided tour
 
-The first launch after installing or updating asks "Take a quick tour?" once. If you say yes, a short interactive tour follows: you move around, hold **▲** for Settings, change a setting, rearrange a tile, add an app and a Quick pick, pick music and a background, and preview the screen saver. Each step completes when you actually do it. Hold **Back** for a second at any point to skip a step or end the tour. Replay it from **Settings → How Oda works → Start guided tour**. Steps change real settings, since you make the changes yourself (for example, choosing Quick picks as the lower shelf), and nothing is undone afterwards. When a step starts from Home and you are still somewhere else, the tour first asks you to go back.
+The first launch after installing or updating asks "Take a quick tour?" once. If you say yes, a short interactive tour follows: you move around, hold **▲** for Settings, change a setting, rearrange a tile, add an app and a Quick pick, pick music and a background, and preview the screen saver. Each step completes when you actually do it. Press **Back** on Home to skip a step; hold **Left** for tour options to skip or end the tour. Replay it from **Settings → How Oda works → Start guided tour**. Steps change real settings, since you make the changes yourself (for example, choosing Quick picks as the lower shelf), and nothing is undone afterwards. When a step starts from Home and you are still somewhere else, the tour first asks you to go back.
 
 ## Configure on the TV
 
@@ -163,6 +164,8 @@ The **Dev logs** Vetro Shard is available as `dev-logs-<version>.vplugin` in the
 **Developer mode → Install from a file**, then enable it under **Shards**. It requires Vetro's
 `exec` permission and only collects logs when you explicitly prepare an export. Review the archive
 before sharing; it can contain device and app logs.
+
+Moving to Oda? Follow the [migration guide](docs/migrate-to-oda.md), and keep Arn0+ installed until Oda is verified.
 
 ## Develop
 
