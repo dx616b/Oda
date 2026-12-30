@@ -4,9 +4,11 @@ var http = require('http');
 var os = require('os');
 var VetroMemory = require('./vetro-memory.js');
 
-// Vetro's "Oda" Shard (shards/oda) runs one fixed command, Samsung's
-// Picture Off. Oda only calls the Shard's off route; nothing else is sent to Vetro.
-var SHARD_ID = 'oda';
+// The Oda and Arn0+ Shards expose the same fixed Picture Off API. Prefer Oda's plugin ID, then
+// fall back to Arn0+'s existing ID so migrating users need not install a second Shard.
+var SHARD_IDS = ['oda', 'arn0'];
+var SHARD_NAMES = { oda: 'Oda', arn0: 'Arn0+' };
+var SHARD_ID = SHARD_IDS[0];
 var OFF_PATH = '/plugins/' + SHARD_ID + '/api/off';
 var WAKE_PATH = '/plugins/' + SHARD_ID + '/api/wake';
 var STATUS_PATH = '/plugins/' + SHARD_ID + '/api/status';
@@ -63,6 +65,28 @@ function call(endpoint, method, path, callback) {
     } catch (e) {
         finish('vetro-request-error', null);
     }
+}
+
+// Probe Oda's Shard ID first and use Arn0+'s ID when Oda is not installed or enabled. Requests
+// remain fixed to the documented status/off/wake routes and never carry a command or user data.
+function callShard(endpoint, method, action, callback) {
+    var disabledId = null;
+    function attempt(index) {
+        var id = SHARD_IDS[index];
+        call(endpoint, method, '/plugins/' + id + '/api/' + action, function (reason, text) {
+            if (reason === 'shard-off' || reason === 'no-shard') {
+                if (reason === 'shard-off' && !disabledId) disabledId = id;
+                if (index + 1 < SHARD_IDS.length) {
+                    attempt(index + 1);
+                    return;
+                }
+                callback(disabledId ? 'shard-off' : 'no-shard', null, disabledId);
+                return;
+            }
+            callback(reason, text, id);
+        });
+    }
+    attempt(0);
 }
 
 // Finds Vetro by its agent status route, which answers at once and does not need the root agent
@@ -138,9 +162,11 @@ function status(customPort, callback) {
             callback({ ok: false, reason: 'vetro-not-found' });
             return;
         }
-        call(endpoint, 'GET', STATUS_PATH, function (reason, text) {
+        callShard(endpoint, 'GET', 'status', function (reason, text, shardId) {
             if (reason) {
-                callback({ ok: false, reason: reason });
+                var failure = { ok: false, reason: reason };
+                if (shardId) failure.shardId = shardId;
+                callback(failure);
                 return;
             }
             var value;
@@ -149,18 +175,18 @@ function status(customPort, callback) {
                 callback({ ok: false, reason: 'vetro-refused' });
                 return;
             }
-            callback({ ok: true, state: value.state || 'unknown', version: value.version || null });
+            callback({ ok: true, state: value.state || 'unknown', version: value.version || null,
+                shardId: shardId, shardName: SHARD_NAMES[shardId] || 'Vetro' });
         });
     });
 }
 
-// callback(reason) is null when the Shard turned the screen off. Reasons: 'vetro-not-found',
-// 'no-shard' (not installed), 'shard-off' (installed but switched off), 'agent-unavailable',
-// 'vetro-refused', 'vetro-no-answer', ...
+// callback(reason) is null when either supported Shard turned the screen off. Reasons: 'vetro-not-found',
+// 'no-shard' (neither ID is installed), 'shard-off' (neither is enabled), 'agent-unavailable', ...
 function run(customPort, callback) {
     find(customPort, function (endpoint) {
         if (!endpoint) callback('vetro-not-found');
-        else call(endpoint, 'POST', OFF_PATH, function (reason) { callback(reason); });
+        else callShard(endpoint, 'POST', 'off', function (reason) { callback(reason); });
     });
 }
 
@@ -168,7 +194,7 @@ function run(customPort, callback) {
 function wake(customPort, callback) {
     find(customPort, function (endpoint) {
         if (!endpoint) callback('vetro-not-found');
-        else call(endpoint, 'POST', WAKE_PATH, function (reason) { callback(reason); });
+        else callShard(endpoint, 'POST', 'wake', function (reason) { callback(reason); });
     });
 }
 
@@ -177,6 +203,7 @@ module.exports = {
     wake: wake,
     status: status,
     SHARD_ID: SHARD_ID,
+    SHARD_IDS: SHARD_IDS.slice(),
     OFF_PATH: OFF_PATH,
     WAKE_PATH: WAKE_PATH,
     STATUS_PATH: STATUS_PATH,

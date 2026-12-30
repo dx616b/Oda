@@ -4,8 +4,8 @@
  * A web app cannot switch the panel off: tizen.power does not exist and the Samsung
  * webapis.systemcontrol / remotepower calls throw NotSupportedError on a consumer TV. What does
  * work is Samsung's Picture Off (the deviced display state "lcdoff"; the sound keeps playing and any
- * remote button wakes the TV), which needs root. Vetro has a root agent, and the Vetro Shard
- * "Oda" (shards/oda) runs exactly that one fixed command.
+ * remote button wakes the TV), which needs root. Vetro has a root agent, and either the Arn0+
+ * or Oda Shard runs exactly that one fixed command.
  *
  * This asks our own packaged service to call the Shard's fixed off route and, after a received
  * wake key, its state-only wake route. No command, key or root call is ever sent from here.
@@ -14,11 +14,9 @@
     'use strict';
 
     var TIMEOUT_MS = 18000;     // dynamic companion lookup plus the Shard request deadline
-    var SHARD = 'Oda';
-
     var MESSAGES = {
-        'no-shard': 'the "' + SHARD + '" Shard is not installed in Vetro (install the file from the Oda release)',
-        'shard-off': 'the "' + SHARD + '" Shard is installed but switched off in Vetro',
+        'no-shard': 'neither the Oda nor Arn0+ Shard is installed in Vetro (install either Shard)',
+        'shard-off': 'an Oda or Arn0+ Shard is installed but switched off in Vetro',
         'agent-unavailable': 'Vetro\'s root agent is not available',
         'vetro-no-answer': 'Vetro did not answer within the request timeout (the root agent may be busy or stuck)',
         'vetro-refused': 'Vetro refused the request',
