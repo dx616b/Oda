@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import test from 'node:test';
 
 const source = readFileSync(new URL('../src/js/oda-migration.js', import.meta.url), 'utf8');
+const advancedSource = readFileSync(new URL('../src/js/settings-advanced.js', import.meta.url), 'utf8');
 
 function localStore(seed = {}) {
     const values = { ...seed };
@@ -120,6 +121,14 @@ function createApp(options = {}) {
     return { window, storage, files, fsCalls, menus, toasts, pending, wallpaper };
 }
 
+test('Oda Advanced offers import without a separate backup-delete row', () => {
+    const context = vm.createContext({ window: { LAUNCHER_CONFIG: { devLogUrl: '' } } });
+    vm.runInContext(advancedSource, context);
+    const labels = context.window.SettingsAdvanced.entries().map(entry => entry.label);
+    assert.ok(labels.includes('Import Arn0+ setup'));
+    assert.equal(labels.includes('Delete Oda migration backup'), false);
+});
+
 test('export writes a valid backup using synchronous File create/resolve APIs', async () => {
     const app = createApp({ choose(title, rows) {
         if (title === 'Create Oda migration backup?') rows[1].run();
@@ -162,7 +171,7 @@ test('Oda imports settings and credentials, then deletes the backup via its pare
     })]]);
     const app = createApp({ files, choose(title, rows) {
         if (title === 'Import Arn0+ setup?') rows[1].run();
-        if (title === 'Import unencrypted backup?') rows[1].run();
+        if (title === 'Import settings file?') rows[1].run();
     } });
     app.window.OdaMigration.importFromArn0();
     await new Promise(resolve => setImmediate(resolve));

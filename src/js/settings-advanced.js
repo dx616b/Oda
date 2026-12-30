@@ -59,11 +59,6 @@
             kind: 'action',
             run: function () { window.OdaMigration.importFromArn0(); }
         });
-        entries.push({
-            label: 'Delete Oda migration backup',
-            kind: 'danger',
-            run: function () { window.OdaMigration.deleteBackup(); }
-        });
         entries.push({ label: 'Lab', run: function () { UI.show('lab'); } });
         entries.push({
             label: 'Reset all settings',
