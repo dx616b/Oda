@@ -48,6 +48,49 @@ test('wake notification calls only the Shard wake route with an empty POST', asy
     } finally { v.server.close(); }
 });
 
+test('screen off falls back to the existing Arn0+ Shard ID when Oda is not installed', async () => {
+    const v = await fakeVetro((req, res) => {
+        if (req.url === '/plugins/oda/api/off') { reply(res, 404, { error: 'Not found' }); return; }
+        if (req.url === '/plugins/arn0/api/off') { reply(res, 200, { ok: true }); return; }
+        reply(res, 404, { error: 'unexpected route' });
+    });
+    try {
+        assert.equal(await run(v.port), null);
+        assert.deepEqual(v.seen, [
+            { method: 'POST', url: '/plugins/oda/api/off', body: '' },
+            { method: 'POST', url: '/plugins/arn0/api/off', body: '' }
+        ]);
+    } finally { v.server.close(); }
+});
+
+test('disabled Oda Shard falls back to an enabled Arn0+ Shard', async () => {
+    const v = await fakeVetro((req, res) => {
+        if (req.url === '/plugins/oda/api/off') { reply(res, 503, { error: 'Plugin not running' }); return; }
+        if (req.url === '/plugins/arn0/api/off') { reply(res, 200, { ok: true }); return; }
+        reply(res, 404, { error: 'unexpected route' });
+    });
+    try { assert.equal(await run(v.port), null); } finally { v.server.close(); }
+});
+
+test('status identifies the legacy Arn0+ Shard when it provides the connection', async () => {
+    const v = await fakeVetro((req, res) => {
+        if (req.url === '/plugins/oda/api/status') { reply(res, 404, { error: 'Not found' }); return; }
+        if (req.url === '/plugins/arn0/api/status') {
+            reply(res, 200, { ok: true, version: '0.1.2', state: 'awake' });
+            return;
+        }
+        reply(res, 404, { error: 'unexpected route' });
+    });
+    try {
+        assert.deepEqual(await check(v.port), {
+            ok: true, state: 'awake', version: '0.1.2', shardId: 'arn0', shardName: 'Arn0+'
+        });
+        assert.deepEqual(v.seen.map(request => request.url), [
+            '/plugins/oda/api/status', '/plugins/arn0/api/status'
+        ]);
+    } finally { v.server.close(); }
+});
+
 test('status check verifies the Oda Shard without issuing a screen-off command', async () => {
     const v = await fakeVetro((req, res) => {
         if (req.method === 'GET' && req.url === '/plugins/oda/api/status') {
@@ -57,7 +100,9 @@ test('status check verifies the Oda Shard without issuing a screen-off command',
         reply(res, 404, { error: 'unexpected route' });
     });
     try {
-        assert.deepEqual(await check(v.port), { ok: true, state: 'unknown', version: '0.1.2' });
+        assert.deepEqual(await check(v.port), {
+            ok: true, state: 'unknown', version: '0.1.2', shardId: 'oda', shardName: 'Oda'
+        });
         assert.deepEqual(v.seen, [{ method: 'GET', url: '/plugins/oda/api/status', body: '' }]);
     } finally { v.server.close(); }
 });
@@ -65,7 +110,9 @@ test('status check verifies the Oda Shard without issuing a screen-off command',
 test('status distinguishes a missing or disabled Oda Shard', async () => {
     for (const [code, reason] of [[404, 'no-shard'], [503, 'shard-off']]) {
         const v = await fakeVetro((req, res) => reply(res, code, { error: 'Plugin response' }));
-        try { assert.deepEqual(await check(v.port), { ok: false, reason }); } finally { v.server.close(); }
+        const expected = { ok: false, reason };
+        if (reason === 'shard-off') expected.shardId = 'oda';
+        try { assert.deepEqual(await check(v.port), expected); } finally { v.server.close(); }
     }
 });
 
@@ -123,6 +170,7 @@ test('a local server that is not Vetro never receives the Shard call', async () 
     } finally { server.close(); }
 });
 
-test('the Shard id matches the one packed in shards/', () => {
+test('the Oda Shard is preferred and Arn0+ remains a supported fallback', () => {
     assert.equal(ScreenOff.SHARD_ID, 'oda');
+    assert.deepEqual(ScreenOff.SHARD_IDS, ['oda', 'arn0']);
 });

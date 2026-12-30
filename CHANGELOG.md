@@ -12,6 +12,9 @@
 ### Companion
 - Identify the Oda package precisely and exit when Oda's companion is already running, avoiding duplicate listeners.
 
+### Vetro
+- Use the Oda Shard first, with fallback to the legacy Arn0+ plugin ID so existing Vetro installs keep working; show which Shard answered.
+
 ### Migration
 - Add an Arn0+ settings import flow for moving configuration and saved photos into Oda through a temporary same-TV Documents file; hardware validation remains limited to the documented model.
 
@@ -52,7 +55,7 @@
 
 ### System
 - **Settings → System → Vetro integration** is the one place for Vetro: a master switch (off by default for new installs; existing Screen off and Vetro ranking users stay on), the port, and an end-to-end screen-off test.
-- Screen off **On** is available only while Vetro and the Arn0+ Shard are connected.
+- Screen off **On** is available only while Vetro and an Oda or Arn0+ Shard are connected.
 - Resource details has a direct Vetro rankings On/Off toggle. App rankings group processes by app ID and fall back to local data if Vetro does not answer within 8 seconds.
 
 ### Companion

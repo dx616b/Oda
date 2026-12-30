@@ -93,7 +93,7 @@ test('the configured Vetro port is passed on', async () => {
 
 test('every failure is logged in words, and tells the user what is missing', async () => {
     const reasons = {
-        'no-shard': /"Oda" Shard is not installed/,
+        'no-shard': /neither the Oda nor Arn0\+ Shard is installed/,
         'shard-off': /installed but switched off/,
         'agent-unavailable': /root agent is not available/,
         'vetro-no-answer': /did not answer/,
@@ -245,7 +245,7 @@ test('Vetro availability check gates Screen off On', async () => {
     await flush();
     assert.equal(f.ctx.SettingsVetro.connected(), false);
     assert.equal(f.ctx.SettingsVetro.screenOffAvailable(), false);
-    assert.match(f.statusLine.textContent, /Oda Shard is not installed/);
+    assert.match(f.statusLine.textContent, /neither the Oda nor Arn0\+ Shard is installed/);
 });
 
 test('System settings centralize Vetro while Resource details keeps core readings local', () => {

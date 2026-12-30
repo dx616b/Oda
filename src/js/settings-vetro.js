@@ -40,8 +40,8 @@
         var messages = {
             'vetro-disabled': 'Vetro integration is turned off.',
             'vetro-not-found': 'Vetro was not found on the configured port.',
-            'no-shard': 'Vetro is running, but the Oda Shard is not installed.',
-            'shard-off': 'The Oda Shard is installed but switched off in Vetro.',
+            'no-shard': 'Vetro is running, but neither the Oda nor Arn0+ Shard is installed.',
+            'shard-off': 'An Oda or Arn0+ Shard is installed but switched off in Vetro.',
             'agent-unavailable': 'Vetro is running, but its root agent is unavailable.',
             'vetro-no-answer': 'Vetro did not answer in time; its root agent may be busy.',
             'companion-unreachable': 'The Oda companion service is not running.',
@@ -56,7 +56,7 @@
         statusAt = Date.now();
         connected = !!(result && result.ok && result.value && result.value.ok === true);
         status = connected
-            ? 'Connected · Oda Shard ' + (result.value.state || 'ready')
+            ? 'Connected · ' + (result.value.shardName || 'Oda Shard') + ' ' + (result.value.state || 'ready')
             : statusText(result && result.reason);
         var line = $('vetro-status');
         if (line) line.textContent = status;
@@ -221,7 +221,7 @@
         testChips.appendChild(chip('Test screen off', false, { kind: 'test' }));
         testChips.appendChild(chip('Check connection', false, { kind: 'check' }));
         testBlock.appendChild(testChips);
-        testBlock.appendChild(note('Screen-off test requires the Oda Shard and turns off the panel; press any remote button to wake it.'));
+        testBlock.appendChild(note('Screen-off test uses the Oda Shard, or the existing Arn0+ Shard as a fallback; press any remote button to wake the panel.'));
         var statusNote = note(status);
         statusNote.id = 'vetro-status';
         testBlock.appendChild(statusNote);
