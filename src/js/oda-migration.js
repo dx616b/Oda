@@ -303,16 +303,16 @@
                         if (text.length > MAX_FILE_CHARS) throw new Error('backup-too-large');
                         var payload;
                         try { payload = validatePayload(JSON.parse(text)); } catch (e) { throw new Error('backup-format'); }
-                        UI.menu('Import unencrypted backup?', [
+                        UI.menu('Import settings file?', [
                             { label: 'Cancel', kind: 'action', current: true },
                             {
-                                label: 'Import settings', kind: 'danger', run: function () {
+                                label: 'Import settings', kind: 'action', run: function () {
                                     withBusy(applyPayload(payload).then(function () {
                                         return removeDocument().then(function () { return true; }, function () { return false; });
                                     }), function (deleted) {
                                         return deleted
                                             ? 'Imported and removed the temporary backup. Restarting Oda; verify it before removing Arn0+.'
-                                            : 'Imported, but could not delete the backup. Remove it manually after verifying Oda.';
+                                            : 'Imported, but could not delete the backup. Remove oda-migration.json from TV Documents after verifying Oda.';
                                     }).then(function (ok) {
                                         if (ok) setTimeout(function () { location.reload(); }, 1200);
                                     });
@@ -325,17 +325,6 @@
         ], { detail: 'Choose this after Arn0+ has created the temporary Oda migration file.' });
     }
 
-    function deleteBackup() {
-        if (!window.UI || !UI.menu) return;
-        UI.menu('Delete Oda migration backup?', [
-            { label: 'Cancel', kind: 'action', current: true },
-            {
-                label: 'Delete backup', kind: 'danger', run: function () {
-                    withBusy(removeDocument(), 'Migration backup deleted.');
-                }
-            }
-        ], { detail: 'Only delete this after confirming Oda has imported your setup.' });
-    }
 
     window.OdaMigrationFormat = {
         validate: validatePayload,
@@ -344,7 +333,6 @@
     };
     window.OdaMigration = {
         exportForOda: exportForOda,
-        importFromArn0: importFromArn0,
-        deleteBackup: deleteBackup
+        importFromArn0: importFromArn0
     };
 })();

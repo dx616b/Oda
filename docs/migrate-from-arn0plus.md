@@ -15,7 +15,7 @@ Oda installs as a separate app. This guided, same-TV transfer copies your saved 
 2. Confirm the warning. Arn0+ writes `oda-migration.json` to shared Documents. The file is unencrypted and temporarily contains saved credentials and pinned photos; keep it on this TV and import it right away.
 3. Open Oda and choose **Settings → Advanced → Import Arn0+ setup**. Oda imports saved preferences, provider configuration, credentials, shortcuts, and saved-photo metadata and image data, then deletes the backup after a successful import and restarts.
 4. Check Home, wallpaper sources, music, weather, Quick Picks, screensaver settings, and saved photos. Keep Arn0+ installed until you are satisfied.
-5. If the import succeeded but automatic cleanup failed, choose **Settings → Advanced → Delete Oda migration backup**. Then uninstall Arn0+ yourself.
+5. If automatic cleanup fails after a successful import, remove `oda-migration.json` from TV Documents after verifying Oda. Then uninstall Arn0+ yourself.
 
 The temporary file is not uploaded or encrypted, and shared Documents may be readable by other apps on the TV. Oda removes it after successful import; if import fails, Arn0+ remains unchanged so you can retry. Temporary caches, app scans, and current playback state are not transferred. Vetro's Shard is managed separately. Oda prefers the **Oda** Shard but also supports the existing **Arn0+** Shard (`arn0`) as a fallback, so an enabled Arn0+ Shard can be reused.
 
